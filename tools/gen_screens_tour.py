@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-"""tests/scripts/screens.txt from firmware/src/nd07.c: every page and knob set in order, a note held, a shot each
+"""tests/scripts/screens.txt from firmware/src/nd07.c (and nd07/): every page and knob set in order, a note held, a shot each
 (the screen review of a theme). Run again when pages or knob sets change."""
 import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-src = (ROOT / "firmware/src/nd07.c").read_text()
+src = "".join(f.read_text() for f in [ROOT / "firmware/src/nd07.c", *sorted((ROOT / "firmware/src/nd07").glob("*.c"))])
 pp = src[src.index("PAGE_P[NPAGE]"):]
 pp = pp[:pp.index("};")]
 rows = re.findall(r'\{(\{[^{}]*\}(?:,\s*\{[^{}]*\})*)\}', pp)
