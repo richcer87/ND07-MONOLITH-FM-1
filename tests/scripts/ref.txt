@@ -1,9 +1,11 @@
-# the reference take (docs/GRABAR.md): 02 ASSETS: SYNTH loaded (it plays once, as on the FM-1); then 01 ENGINE A, each
-# engine in turn (K1), C4 then C5, 1 s each, half a second apart. Record the FM-1 doing the same; tools/compare.py
-1 enc 0 1
-100 enc 2 18
-300 btn 3
-1800 enc 0 -1
+# the reference take (docs/GRABAR.md): CLEAN ALL (SEL + OCT- twice: every knob at its default, no vibrato, no glide);
+# then 01 ENGINE A, each engine in turn (K1), C4 then C5, 1 s each, half a second apart. Record the FM-1 doing the
+# same; tools/compare.py --ref names the 14 notes
+# btn: 0 OCT-, 3 SEL; enc: 2 = K1
+1 btndown 3
+50 btn 0
+150 btn 0
+200 btnup 3
 2300 midi 0x90 60 100
 3300 midi 0x80 60 0
 3800 midi 0x90 72 100

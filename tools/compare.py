@@ -139,11 +139,53 @@ def f0_of(seg):
     return f
 
 
+def f0_track(body):
+    """The pitch of a held note: the median of 100 ms frames (so a vibrato or a slow drift does not move it) and how
+    far it swings (the 10th to the 90th percentile, in cents)."""
+    fr = int(0.1 * SR)
+    if len(body) < 2 * fr:
+        f = f0_of(body)
+        return f, 0.0
+    fs = [f0_of(body[i:i + fr]) for i in range(0, len(body) - fr + 1, fr // 2)]
+    fs = np.array([f for f in fs if f > 0])
+    if not len(fs):
+        return 0.0, 0.0
+    med = float(np.median(fs))
+    c = 1200 * np.log2(fs / med)
+    c = c[np.abs(c) < 600]                      # (an octave error in one frame says nothing about the note)
+    return med, float(np.percentile(c, 90) - np.percentile(c, 10)) if len(c) else 0.0
+
+
+def lag_of(xa, xb):
+    """How much later B starts than A, in samples: the level envelopes (10 ms) cross-correlated."""
+    hop = SR // 100
+    def env(x):
+        n = len(x) // hop
+        return np.log10(np.sqrt(np.mean(x[:n * hop].reshape(n, hop) ** 2, axis=1)) + 1e-5)
+    a, b = env(xa), env(xb)
+    a, b = a - a.mean(), b - b.mean()
+    n = 1 << (len(a) + len(b)).bit_length()
+    c = np.fft.irfft(np.fft.rfft(b, n) * np.conj(np.fft.rfft(a, n)), n)
+    k = int(np.argmax(c))
+    return (k if k < n // 2 else k - n) * hop
+
+
+def pair(na, nb, lag):
+    """Each note of A with what B played over the same time (B moved by the lag): B's pieces that start inside A's note
+    are one note (a level dip can split a note in two). A note with nothing across is left out, on either side."""
+    out = []
+    for i, (s, e) in enumerate(na):
+        js = [j for j, (u, v) in enumerate(nb) if s - 0.25 * SR <= u - lag < e]
+        if js:
+            out.append((i, (nb[js[0]][0], max(nb[j][1] for j in js))))
+    return out
+
+
 def describe(x, s, e):
     seg = x[s:e]
     pk = np.argmax(np.abs(seg))
     body = seg[min(len(seg) - 1, int(0.05 * SR)): max(int(0.05 * SR) + 2048, int(len(seg) * 0.6))]   # (past the attack)
-    f0 = f0_of(body)
+    f0, vib = f0_track(body)
     w = body * np.hanning(len(body))
     mag = np.abs(np.fft.rfft(w)) ** 2
     fr = np.fft.rfftfreq(len(w), 1 / SR)
@@ -171,6 +213,7 @@ def describe(x, s, e):
     dec = (below[0] / SR) if len(below) else len(after) / SR
     return {
         "f0": f0,
+        "vib": vib,
         "rms": 20 * np.log10(np.sqrt(np.mean(seg ** 2)) + 1e-12),
         "bright": float((mag * fr).sum() / tot),
         "harm": harm,
@@ -191,47 +234,46 @@ def main():
     ap.add_argument("b")
     ap.add_argument("--png", help="a picture: each note's spectrum, A over B")
     ap.add_argument("--names", help="labels for the notes, comma separated (e.g. the engines, two notes each)")
-    ap.add_argument("--ref", action="store_true", help="the reference take of tests/scripts/ref.txt: its 15 notes named")
+    ap.add_argument("--ref", action="store_true", help="the reference take of tests/scripts/ref.txt: its 14 notes named")
     ap.add_argument("--cents", type=float, default=10.0, help="pitch margin (default 10 cents)")
     ap.add_argument("--db", type=float, default=3.0, help="level and harmonic margin (default 3 dB)")
     o = ap.parse_args()
     xa, xb = load(o.a), load(o.b)
     na, nb = notes(xa), notes(xb)
     print(f"A {o.a}: {len(na)} notes   B {o.b}: {len(nb)} notes")
-    da = [describe(xa, s, e) for s, e in na]
-    db = [describe(xb, s, e) for s, e in nb]
-    skip_a = 0
-    if len(na) != len(nb):                      # (a note more on one side: the offset whose pitches agree best)
-        big, small = (da, db) if len(da) > len(db) else (db, da)
-        def miss(k):
-            c = [abs(cents(p["f0"], q["f0"])) for p, q in zip(big[k:], small)]
-            c = [min(v, 1200) for v in c if v == v]
-            return sum(c) / max(len(c), 1)
-        k = min(range(len(big) - len(small) + 1), key=miss)
-        print(f"  (not the same count: {'A' if big is da else 'B'} skips its first {k}; check the takes)")
-        if big is da: da, na, skip_a = da[k:], na[k:], k
-        else: db, nb = db[k:], nb[k:]
-    ra = max((d["rms"] for d in da), default=0)
-    rb = max((d["rms"] for d in db), default=0)
+    lag = lag_of(xa, xb)
+    pr = pair(na, nb, lag)
+    print(f"  B starts {lag / SR:+.2f} s from A; {len(pr)} notes play on both sides")
     names = o.names.split(",") if o.names else []
     if o.ref and not names:
-        names = ["SYNTH (asset)"] + [f"{e} {n}" for e in ("ND07", "YM2149", "YM2612", "SPC700", "SCSP", "DMG", "2A03") for n in ("C4", "C5")]
-    names = names[skip_a:]
+        names = [f"{e} {n}" for e in ("ND07", "YM2149", "YM2612", "SPC700", "SCSP", "DMG", "2A03") for n in ("C4", "C5")]
+        if len(na) == len(names) + 1:             # (a 1.9.5 take: the SYNTH asset first)
+            names = ["SYNTH (asset)"] + names
+    ids = [i for i, _ in pr]
+    na, nb = [na[i] for i in ids], [b for _, b in pr]
+    names = [names[i] if i < len(names) else f"note {i + 1}" for i in ids]
+    da = [describe(xa, s, e) for s, e in na]
+    db = [describe(xb, s, e) for s, e in nb]
+    ra = max((d["rms"] for d in da), default=0)
+    rb = max((d["rms"] for d in db), default=0)
+    gain = float(np.median([q["rms"] - p["rms"] for p, q in zip(da, db)])) if da else 0.0
+    print(f"  B is {gain:+.1f} dB from A overall (the cables and the gain; each note is judged against its loudest)")
     flags = 0
     for i, (p, q) in enumerate(zip(da, db)):
-        name = names[i] if i < len(names) else f"note {i + 1}"
+        name = names[i]
         c = cents(p["f0"], q["f0"])
         lv = (q["rms"] - rb) - (p["rms"] - ra)
         hg = max([abs(u - v) for u, v in zip(p["harm"], q["harm"]) if max(u, v) > -60] or [0])   # (under -60 dB: the floor)
         bad = []
         if abs(c) > o.cents and max(p["noise"], q["noise"]) < -6: bad.append("pitch")
+        if max(p["vib"], q["vib"]) > 20 and max(p["noise"], q["noise"]) < -6: bad.append("vibrato (LFO 1 MIX at 0?)")
         if abs(lv) > o.db: bad.append("level")
         if hg > o.db * 2 and max(p["noise"], q["noise"]) < -6: bad.append("harmonics")   # (a noise has none to compare)
         if abs(q["noise"] - p["noise"]) > 6: bad.append("noise")
         if abs(np.log2((q["bright"] + 1) / (p["bright"] + 1))) > 0.3: bad.append("brightness")
         flags += bool(bad)
         print(f"\n{'!' if bad else ' '} {name}   ({p['len']:.2f} s / {q['len']:.2f} s)" + (f"   differs: {', '.join(bad)}" if bad else ""))
-        print(f"    pitch   {p['f0']:8.2f} Hz  {q['f0']:8.2f} Hz   {c:+6.1f} cents")
+        print(f"    pitch   {p['f0']:8.2f} Hz  {q['f0']:8.2f} Hz   {c:+6.1f} cents   (swing {p['vib']:.0f} / {q['vib']:.0f} cents)")
         print(f"    level   {p['rms'] - ra:+6.1f} dB   {q['rms'] - rb:+6.1f} dB   ({lv:+.1f})")
         print(f"    bright  {p['bright']:7.0f} Hz  {q['bright']:7.0f} Hz")
         print(f"    harm A  {' '.join(f'{v:6.1f}' for v in p['harm'])}")
