@@ -1,5 +1,13 @@
 # ND-07 // MONOLITH · FM-1 · historial de cambios
 
+## v1.9.6 (en curso): calibrar contra las grabaciones
+
+- `tools/compare.py` alinea las dos tomas solo (por la envolvente de nivel) y empareja las notas por tiempo, no por
+  orden: una nota que se partió en dos ya no recorre las siguientes. El pitch es la mediana de cuadros de 100 ms y
+  dice cuánto se mueve (avisa si hay vibrato). Da la diferencia de ganancia general entre las tomas.
+- La toma de referencia (`ref.txt` y `docs/GRABAR.md`) empieza con **CLEAN ALL** en lugar del asset SYNTH: sin
+  vibrato ni glide, y sin perillas que mover a mano. 14 notas; las tomas de la 1.9.5 (15, con SYNTH) se siguen leyendo.
+
 ## v1.9.5: dos samples nuevos y CLEAN ALL
 
 - **Samples de fábrica:** el slot 1 es **PUNCH** (un golpe cuerpo a cuerpo: el cuerpo de 140 a 55 Hz, la palmada en
