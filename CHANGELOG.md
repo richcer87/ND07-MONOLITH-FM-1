@@ -1,5 +1,16 @@
 # ND-07 // MONOLITH · FM-1 · historial de cambios
 
+## v1.9.8: acordes en los chips
+
+- **YM2149, DMG y 2A03 tocan acordes:** cada tecla sostenida toma un canal del chip, como en un tracker. La más nueva es
+  la voz (canal 1); las dos anteriores, la más reciente primero, los canales 2 y 3. YM2149: las tres cuadradas (en lugar
+  de CHORD). DMG: pulso 2, luego la onda (si WAVE está en OFF, toca la triangular a 50 %). 2A03: pulso 2, luego el
+  triángulo. Cada nota en la rejilla de periodos de su canal: el acorde desafina como en la consola.
+- Una sola envolvente para el acorde (la voz sigue siendo una). Con una tecla, nada cambia: las pruebas de una nota dan
+  el mismo audio, byte por byte, que la 1.9.7.
+- La pantalla A de cada chip enciende los canales que el acorde usa.
+- Prueba nueva: `tests/scripts/chord.txt` (C4, E4, G4 en cada uno).
+
 ## v1.9.7: el código en partes
 
 - `firmware/src/nd07.c` (6,300 líneas) en diez partes en `firmware/src/nd07/`: parámetros, coeficientes, voz, chips,

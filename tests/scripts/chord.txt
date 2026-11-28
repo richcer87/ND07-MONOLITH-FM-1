@@ -1,0 +1,21 @@
+# 01 ENGINE: a chord on each chip with tone channels (YM2149, DMG, 2A03): C4, then E4, then G4 held, a channel a key
+# keys: bit 7 C4, 11 E4, 14 G4; enc: 2 = K1
+100 enc 2 1
+400 keys 0x80
+500 keys 0x880
+600 keys 0x4880
+1600 shot
+2000 keys 0
+2300 enc 2 4
+2600 keys 0x80
+2700 keys 0x880
+2800 keys 0x4880
+3800 shot
+4200 keys 0
+4500 enc 2 1
+4800 keys 0x80
+4900 keys 0x880
+5000 keys 0x4880
+6000 shot
+6400 keys 0
+6800 end

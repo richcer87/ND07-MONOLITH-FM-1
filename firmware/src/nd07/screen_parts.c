@@ -94,7 +94,7 @@ static void vis_engine(const theme_t *th)      /* 01 ENGINE A, B: the chip at wo
         static const char *const MX[5] = {"T", "N", "T+N", "BZ", "SYNC"};
         int32_t env = K.y_env, lv = env ? clampi(EN.lv[0], 0, 31) : 31, px = 0, py = 0, cy = 0;
         for (k = 0; k < 3; k++) {
-            int32_t on = k < (int32_t)K.y_nch, h = on && play ? (int32_t)YM_LOG[lv] * 50 / 32767 : 0, x = 10 + k * 30;
+            int32_t on = k < (int32_t)(EN.nch ? EN.nch : K.y_nch), h = on && play ? (int32_t)YM_LOG[lv] * 50 / 32767 : 0, x = 10 + k * 30;
             cv_frame(x, 30, 22, 54, on ? cc : C_DK);
             if (h) cv_rect(x + 3, 81 - h, 16, h, k ? cc : ca);
             s[0] = (char)('A' + k); s[1] = 0;
@@ -199,7 +199,7 @@ static void vis_engine(const theme_t *th)      /* 01 ENGINE A, B: the chip at wo
     case 5: {                                   /* DMG: the four channels' volumes (LCD segments), the wave RAM */
         static const char *const CN[4] = {"P1", "P2", "WV", "NS"};
         for (k = 0; k < 4; k++) {
-            int32_t on = k == 0 ? 1 : k == 1 ? K.d_p2 != 0 : k == 2 ? K.d_wave && K.d_wsh < 4u : K.d_nvol != 0;
+            int32_t on = k == 0 ? 1 : k == 1 ? K.d_p2 || EN.cp2 : k == 2 ? (K.d_wave && K.d_wsh < 4u) || EN.cwav : K.d_nvol != 0;
             int32_t v = !play || !on ? 0 : k == 3 ? EN.vol[2] : k == 2 ? 15 >> K.d_wsh : EN.vol[k], x = 8 + k * 24;
             for (i = 0; i < 15; i++) cv_rect(x, 82 - i * 4, 16, 3, i < v ? (k == 3 ? cm : cc) : on ? RGB(24, 30, 24) : RGB(16, 16, 18));
             cv_text(x + 8 - text_w(&FONT_A, CN[k]) / 2, 92 - FONT_A_CAP, &FONT_A, CN[k], on ? C_TXT : C_MUTE);
@@ -219,7 +219,7 @@ static void vis_engine(const theme_t *th)      /* 01 ENGINE A, B: the chip at wo
                                                    pulse's duty, each in its own line */
         static const char *const CN[4] = {"P1", "P2", "TRI", "NS"};
         for (k = 0; k < 4; k++) {
-            int32_t on = k == 0 ? K.n_pw != 0 : k == 1 ? K.n_p2 && K.n_pw : k == 2 ? K.n_tri != 0 : K.n_nz != 0;
+            int32_t on = k == 0 ? K.n_pw != 0 : k == 1 ? (K.n_p2 || EN.cp2) && K.n_pw : k == 2 ? K.n_tri || EN.ctri : K.n_nz != 0;
             int32_t v = !play || !on ? 0 : k == 2 ? 15 : EN.vol[k == 3 ? 2 : k], x = 8 + k * 24;
             for (i = 0; i < 15; i++) cv_rect(x, 82 - i * 4, 16, 3, i < v ? (k == 3 ? cm : k == 2 ? ca : cc) : on ? RGB(30, 22, 22) : RGB(16, 16, 18));
             cv_text(x + 8 - text_w(&FONT_A, CN[k]) / 2, 92 - FONT_A_CAP, &FONT_A, CN[k], on ? C_TXT : C_MUTE);
@@ -303,7 +303,7 @@ static void app_ota_show(uint32_t step, int32_t code)
 }
 /* ---- the start (1.8 s; a key, a knob or a note ends it): the monolith drawn edge by edge, turning once, two orbits
  * opening round it and the dust falling in; the name written under it; the scan and the progress line of the start */
-#define ND07_VER "1.9.7"
+#define ND07_VER "1.9.8"
 #define BOOT_MS 1800u
 static uint32_t boot_end;                       /* fm1_ms the start ends (0: over) */
 static void boot_paint(int32_t oy, uint32_t t)  /* one 240 x 80 strip, from y = oy (the canvas: 240 x 112 at most) */

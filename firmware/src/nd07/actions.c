@@ -4,12 +4,22 @@
 /* ======================================================================== notes: a mono stack, last note wins */
 static int8_t stk[16];
 static uint32_t nstk;
+static void chd_set(void)                       /* the chip's chord from the keys held: the newest is the voice's note; the
+                                                   two before it, newest first, its other channels (as ratios, Q16) */
+{
+    uint32_t n = 0, i;
+    int32_t top = nstk ? stk[nstk - 1u] : 0;
+    for (i = nstk > 1u ? nstk - 1u : 0u; i > 0u && n < 2u; i--)
+        chd_mul[n++] = exp2_q16((stk[i - 1u] - top) * 256 / 12);
+    if (n != chd_n || n) { chd_n = (uint8_t)n; chd_sig++; }
+}
 static void note_on_var(int32_t note, int32_t vel15, uint32_t var)   /* a note; var: as variation var of the seed */
 {
     uint32_t i, j;
     for (i = j = 0; i < nstk; i++) if (stk[i] != note) stk[j++] = stk[i];
     nstk = j;
     if (nstk < 16u) stk[nstk++] = (int8_t)note;
+    chd_set();
     v_note = note; v_vel = vel15; v_gate = 1; v_var = (uint16_t)var;
     v_seq++;                                    /* (last: the audio picks the note up by this) */
 }
@@ -19,10 +29,11 @@ static void note_off(int32_t note)
     uint32_t i, j;
     for (i = j = 0; i < nstk; i++) if (stk[i] != note) stk[j++] = stk[i];
     nstk = j;
+    chd_set();
     if (!nstk) v_gate = 0;
     else if (v_note != stk[nstk - 1u]) { v_note = stk[nstk - 1u]; v_pseq++; }   /* back to the held one: legato */
 }
-static void all_off(void) { nstk = 0; v_gate = 0; }
+static void all_off(void) { nstk = 0; v_gate = 0; chd_set(); }
 
 /* ======================================================================== actions */
 static uint8_t page, sub, mutant, session_dirty;
