@@ -1,5 +1,13 @@
 # ND-07 // MONOLITH · FM-1 · historial de cambios
 
+## v1.9.7: el código en partes
+
+- `firmware/src/nd07.c` (6,300 líneas) en diez partes en `firmware/src/nd07/`: parámetros, coeficientes, voz, chips,
+  cadena, acciones, pantalla, partes de pantalla, páginas y sesión. nd07.c las incluye en orden: sigue siendo una sola
+  unidad de compilación, así que nada cambia. Las 25 pruebas del simulador dan el mismo audio y las mismas pantallas,
+  byte por byte, que la 1.9.6.
+- La revisión de registros de `tools/build.py` y `tools/gen_screens_tour.py` leen también las partes.
+
 ## v1.9.6 (en curso): dos pantallas nuevas y calibrar contra las grabaciones
 
 - **10 RES MOD FILTER:** fuera la topografía. La curva como en una caja de filtro, con brillo abajo; el sonido en
