@@ -224,12 +224,12 @@ ataques y el último segundo de ambos). Al girar una perilla, su celda se ilumin
 | ASSETS | un espectrómetro pequeño en la línea de estado; en B los siete tipos de NEW SFX y el motor en el que va a sonar |
 | OSC & SAMPLE | el oscilador como wavetable visto de lado: el ciclo al frente y detrás la misma onda con menos COLOR; el sample como tallos con punta; en D, un anillo de trazos por voz |
 | GRAIN ENGINE | cada grano un aro que nace donde lee, sube y se encoge; las orillas del SPRAY punteadas |
-| SAMPLE LAB | el slot enrollado en un anillo, la herramienta como signo al centro, lo que toca resaltado |
+| SAMPLE LAB | el slot como una tira, y la herramienta haciéndole su trabajo una y otra vez (como está, el cambio, como queda): REVERSE la voltea como carta, LOOP exprime lo que sobra, los fades dibujan su cuña, las velocidades la estiran o la aprietan, NORMALIZE la sube, REVERT y FACTORY la rebobinan |
 | ENVELOPES | el ADSR con nodos; la etapa activa en blanco; la voz como un aro que crece; en D (TRANSIENT) una onda desde el ataque en cada golpe y la ganancia como aguja |
 | RESONATOR | el cuerpo golpeado, un aro por modo, apilados como el material; cada aro tiembla mientras suena |
 | DESTROY | una esfera de alambre a través del shaper: HARD la cuadra, FOLD la dobla, BITS la ajusta a una retícula |
 | 3-BAND EQ | la respuesta (LOW, MID, HIGH sumadas) rellena, con una manija por banda, sobre el espectro en vivo en la misma escala |
-| RES MOD FILTER | la respuesta del filtro rellena, como en una caja de filtro, con la topografía del espectro encima |
+| RES MOD FILTER | la curva del filtro como en una caja de filtro, con su brillo abajo; el sonido como columnas de puntos, brillantes donde la curva los deja pasar y apagados donde los corta; al moverse (LFO, envolvente, la perilla), la curva deja fantasmas que se desvanecen; el pico es una manija que vibra tanto como RES |
 | OTT | cilindro, prisma y pirámide de alambre; flechas de lo que sube y baja la ganancia |
 | DELAY + FLANGER | los ecos como losas hacia un punto de fuga |
 | REVERB | la sala como túnel de marcos: SIZE los separa, DECAY los mantiene encendidos; en C (SPACE) frentes de onda desde la fuente que se juntan delante al pasar (Doppler) |
