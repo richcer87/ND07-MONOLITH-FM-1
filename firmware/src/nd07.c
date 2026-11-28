@@ -4014,7 +4014,7 @@ static uint8_t fx_band[24], fx_lv;              /* the spectrum (0..255 a band),
 static int16_t fx_s[256];                       /* the last 256 samples (every 2nd: 22 kHz), for the figures */
 static int32_t fx_flux;
 static uint32_t fx_ang, fx_onset, fx_rng = 0x51F15EEDu, fx_pg = 255u, fx_n, fx_was_on;
-static uint8_t fx_hist[6][24], fx_hlv[16];       /* the spectrum's last 6 snapshots (~8 a second), the level's last 16 */
+static uint8_t fx_hlv[16];                       /* the level's last 16 snapshots (~8 a second) */
 typedef struct { int16_t x, y, vx, vy; uint8_t life, a; } fx_part_t;
 static fx_part_t fx_pt[24];                     /* grains, wave fronts: whatever the page throws */
 static int16_t fx_tx[32], fx_ty[32];            /* a trail: the last 32 places (the finger, the LFOs' pen) */
@@ -4069,10 +4069,8 @@ static void fx_listen(void)                     /* the spectrum, the level, an o
         fx_band[k] = (uint8_t)(v > o ? o + ((v - o) * 3 >> 2) : o - ((o - v + 5) / 6));
     }
     fx_lv = (uint8_t)clampi(meter_px(tm_peak, 255), 0, 255);
-    if (!(fx_n % 3u)) {                         /* (a snapshot every 3rd frame: the layers of the contours, the echoes' levels) */
+    if (!(fx_n % 3u)) {                         /* (a snapshot every 3rd frame: the echoes' levels) */
         uint32_t h;                             /* (moved back one by hand: the firmware has no memmove) */
-        for (h = 5; h > 0; h--) memcpy(fx_hist[h], fx_hist[h - 1], 24);
-        memcpy(fx_hist[0], fx_band, 24);
         for (h = 15; h > 0; h--) fx_hlv[h] = fx_hlv[h - 1];
         fx_hlv[0] = fx_lv;
     }
@@ -4158,21 +4156,6 @@ static void vk_stems(uint16_t c, int32_t x0, int32_t w, int32_t y0, int32_t h)  
         else cv_pset(x0 + i, mid, d);
     }
 }
-static void fx_contours(int32_t cx, int32_t cy, int32_t r0, int32_t amp, uint32_t ang, int32_t layers)
-{   /* the spectrum as closed contours, one a snapshot: the newest outside and bright, the older ones inside, dimmer
-       (a topography of the last second); the x radius 15/8 of the y */
-    int32_t h, k;
-    for (h = layers - 1; h >= 0; h--) {
-        int32_t px = 0, py = 0, r = r0 - h * 4, lv = 255 - h * 200 / layers;
-        for (k = 0; k <= 48; k++) {
-            int32_t kk = k % 48, b = fx_hist[h][kk < 24 ? kk : 47 - kk], rr = r + b * (amp - h * amp / (layers + 2)) / 255, x, y;
-            uint32_t a = ang + (uint32_t)kk * (0xFFFFFFFFu / 48u) - (uint32_t)h * (1u << 25);
-            x = cx + (rr * 15 * isin(a + 0x40000000u) >> 18); y = cy + (rr * isin(a) >> 15);
-            if (k) fx_vline(px, py, x, y, lv);
-            px = x; py = y;
-        }
-    }
-}
 static void fx_slabs(int32_t vx, int32_t vy, int32_t n, uint32_t turn, int32_t fall)   /* the echoes as slabs going back to a
                                                    vanishing point: the nearest the sound now, each further one smaller,
                                                    turned a bit more, as loud as the level was that many snapshots ago */
@@ -4253,6 +4236,20 @@ static int32_t vk_shape(int32_t x, int32_t rc, int32_t kind)   /* DESTROY's shap
     default: return absi(x) - rc / 2;           /* (RECTIFY: on the height only, the rest as SOFT) */
     }
 }
+static int32_t rf_resp(int32_t x, int32_t cut)  /* RES MOD FILTER's response at x (0..228, 55 Hz .. 20 kHz) with the
+                                                   cutoff at cut: pixels up from the pass band (the peak's bump in it) */
+{
+    int32_t d = x - cut, dd = d * d, mode = P[P_RFMODE], steep = P[P_RFPOLE] ? 14 : 8, bump = 0, r;
+    if (dd < 900) bump = P[P_RFRES] * (900 - dd) / 900 * 34 / 96;
+    r = mode == 1 ? (d <= 0 ? 0 : -d * steep / 20) : mode == 2 ? -absi(d) * steep * 23 / 400 : mode == 3 ? (d >= 0 ? 0 : d * steep / 20)
+      : mode == 4 ? -(dd < 400 ? (400 - dd) * 60 / 400 : 0) : 0;
+    return mode && mode != 4 ? r + bump : r;
+}
+static int32_t rf_cut(void)                     /* the cutoff on the graph's x, where it is now */
+{
+    int32_t li = P[P_RFMODE] ? (int32_t)tm_rf_li : T_RF_LI[P[P_RFFREQ]];
+    return (li - LI_55) * 228 / (LI_MAX - LI_55);
+}
 static void fx_frame(const theme_t *th)         /* the page's object: one frame, under the page's words */
 {
     uint32_t t = fm1_ms, br = (uint32_t)(isin(t * 0x00030000u) + 32768) >> 8;   /* (a slow breath, 0..255: ~2.4 s) */
@@ -4306,23 +4303,57 @@ static void fx_frame(const theme_t *th)         /* the page's object: one frame,
         }
         break;
     }
-    case PG_LAB: {                              /* the slot wound in a ring, turning; the tool as a sign in the middle */
-        int32_t cx = 120, cy = 53, r = 28, len = (int32_t)smp_len > 0 ? (int32_t)smp_len : 1, tool = P[P_STOOL] % 9;
-        uint32_t ang = t << 19;            /* (a turn in 8 s) */
-        for (k = 0; k < 76; k++) {
-            int32_t a = smp_view[k * 3] * 10 / 128 + 1, cs = isin(ang + (uint32_t)k * (0xFFFFFFFFu / 76u) + 0x40000000u), sn = isin(ang + (uint32_t)k * (0xFFFFFFFFu / 76u));
-            int32_t in = 0;
-            if (tool == 1) in = k * len / 76 >= lp_s && k * len / 76 <= lp_e;
-            else if (tool == 2) in = k * 100 / 76 <= P[P_SAMT];
-            else if (tool == 3) in = k * 100 / 76 >= 100 - P[P_SAMT];
-            cv_line(cx + ((r - a) * cs >> 15), cy + ((r - a) * sn >> 15), cx + ((r + a) * cs >> 15), cy + ((r + a) * sn >> 15), in ? c2 : vk_c(c1, 120 + a * 12));
+    case PG_LAB: {                              /* the specimen: the slot laid out as a strip, and the TOOL doing its work on
+                                                   it, over and over (as it is, then it changes, then as it will be): REVERSE
+                                                   turns it over like a card, LOOP squeezes out what is past the region, the
+                                                   fades draw their slope, the speeds stretch or squeeze it, NORMALIZE lifts it,
+                                                   REVERT and FACTORY wind it back; the tool's sign on the left */
+        int32_t x0 = 36, W = 194, cx = x0 + W / 2, cy = 56, H = 28, tool = P[P_STOOL] % 9, len = (int32_t)smp_len > 0 ? (int32_t)smp_len : 1;
+        int32_t cyc = (int32_t)(t % 2600u), m = cyc < 500 ? 0 : cyc < 1300 ? (cyc - 500) * 256 / 800 : 256, i, pk = 1, la, lb, sw = 32767, sn = 0, w2;
+        uint16_t cs = vk_c(mix565(c1, c2, m), 230), cd = vk_c(mix565(c1, c2, m), 80);
+        m = m * m * (768 - 2 * m) >> 16;   /* (eased: slow out, slow in) */
+        for (i = 0; i < 228; i++) if (smp_view[i] > pk) pk = smp_view[i];
+        la = lp_s * W / len; lb = lp_e * W / len; if (lb <= la) { la = 0; lb = W; }
+        if (tool == 0) { sw = isin((uint32_t)m * 0x00800000u + 0x40000000u); sn = isin((uint32_t)m * 0x00800000u); }   /* (half a turn) */
+        w2 = tool == 4 ? W / 2 + W / 2 * m / 256 : tool == 5 ? W - W / 2 * m / 256 : W;   /* (the speeds: its length) */
+        for (i = 0; i < W; i += 2) {
+            int32_t u = i, g = 256, x = x0 + i, h = H, a;
+            switch (tool) {
+            case 0: x = cx + (i - W / 2) * sw / 32768; h = H + (i - W / 2) * sn / 32768 * H / W; break;   /* (the near edge taller) */
+            case 1: u = i + (la + i * (lb - la) / W - i) * m / 256; if (u < la || u >= lb) g = 256 - m; break;
+            case 2: { int32_t L = W * clampi(P[P_SAMT], 1, 100) / 100; g = 256 - (256 - (i < L ? i * 256 / L : 256)) * m / 256; break; }
+            case 3: { int32_t L = W * clampi(P[P_SAMT], 1, 100) / 100; g = 256 - (256 - (W - i < L ? (W - i) * 256 / L : 256)) * m / 256; break; }
+            case 4: case 5: if (i >= w2) continue; u = i * W / w2; break;
+            case 6: g = 256 + (256 * 127 / pk - 256) * m / 256; break;
+            default: if (m > 0 && m < 256) u = (i + (256 - m) * W * 3 / 256) % W; break;   /* (wound back, fast, then still) */
+            }
+            a = clampi((int32_t)smp_view[u * 228 / W] * h * g / (128 * 256), 0, H + 8);
+            if (a > 1) cv_rect(x, cy - a, 1, 2 * a, cd);
+            cv_pset(x, cy - a, cs); cv_pset(x, cy + a, cs);
         }
-        vk_circ(cx, cy, r - 14, vk_c(c3, 90));
-        vk_tool(cx, cy, tool, SL[cur_slot].dirty ? th->haz : c2);
-        if (tm_awake) {                         /* where it plays */
-            uint32_t q = ang + tm_play * 131072u;
-            vk_circ(cx + ((r + 14) * isin(q + 0x40000000u) >> 15), cy + ((r + 14) * isin(q) >> 15), 2, C_TXT);
+        if (tool == 0) {                        /* (the card's edges) */
+            int32_t xl = cx - W / 2 * sw / 32768, xr = cx + W / 2 * sw / 32768, hl = H + 4 - sn * H / 2 / 32768, hr = H + 4 + sn * H / 2 / 32768;
+            cv_line(xl, cy - hl, xr, cy - hr, cd); cv_line(xl, cy + hl, xr, cy + hr, cd);
+            cv_line(xl, cy - hl, xl, cy + hl, cs); cv_line(xr, cy - hr, xr, cy + hr, cs);
+        } else if (tool == 1) {                 /* (the region's brackets, opening to the ends) */
+            int32_t xa = x0 + la - la * m / 256, xb = x0 + lb + (W - lb) * m / 256;
+            cv_line(xa, cy - H - 6, xa, cy + H + 6, c2); cv_line(xa, cy - H - 6, xa + 4, cy - H - 6, c2); cv_line(xa, cy + H + 6, xa + 4, cy + H + 6, c2);
+            cv_line(xb, cy - H - 6, xb, cy + H + 6, c2); cv_line(xb, cy - H - 6, xb - 4, cy - H - 6, c2); cv_line(xb, cy + H + 6, xb - 4, cy + H + 6, c2);
+        } else if (tool == 2 || tool == 3) {    /* (the slope) */
+            int32_t L = W * clampi(P[P_SAMT], 1, 100) / 100, e = H + 6, f = e * (256 - m) / 256;   /* (a wedge: flat, then closing) */
+            int32_t xa = tool == 2 ? x0 : x0 + W, xb = tool == 2 ? x0 + L : x0 + W - L;
+            vk_dash(xa, cy - f, xb, cy - e, c2); vk_dash(xa, cy + f, xb, cy + e, c2);
+        } else if (tool >= 7 && m > 0 && m < 256) {   /* (the head running back) */
+            int32_t xh = x0 + W - W * m / 256;
+            cv_rect(xh, cy - H - 6, 1, 2 * H + 12, c2);
+        } else if (tool == 6) {                 /* (full scale, where it lifts to) */
+            vk_dash(x0, cy - H, x0 + W, cy - H, vk_c(c2, 120)); vk_dash(x0, cy + H, x0 + W, cy + H, vk_c(c2, 120));
         }
+        if (tm_awake && P[P_MODE]) {            /* where it plays (the sample, not the oscillator) */
+            int32_t xp = x0 + (int32_t)(tm_play * (uint32_t)W / 32768u);
+            cv_rect(xp, cy - H - 8, 1, 2 * H + 16, C_TXT);
+        }
+        vk_tool(16, cy, tool, SL[cur_slot].dirty ? th->haz : c2);
         break;
     }
     case PG_TRN: fx_ripples(12, 26, hit, c1); break;   /* (each hit a ripple from the attack) */
@@ -4380,8 +4411,7 @@ static void fx_frame(const theme_t *th)         /* the page's object: one frame,
         }
         break;
     }
-    case PG_FLT: fx_contours(120, 34, 8 + (int32_t)(br >> 6), 22, fx_ang, 5); break;   /* the spectrum's topography, above
-                                                   the response */
+    case PG_FLT: break;                         /* (the sweep is the page's own: its curve has to be drawn over it) */
     case PG_DLY: fx_slabs(118, 14, 3 + P[P_DFB] / 12, 0x01800000u + (uint32_t)P[P_DTIME] * 0x00060000u, 150 + P[P_DFB]); break;
     case PG_REV: {                              /* the room as a tunnel: SIZE spaces its frames, DECAY how far they stay lit;
                                                    the top edges HIGH's decay, the floor LOW's; the sound goes in frame by frame */
@@ -4757,7 +4787,7 @@ static void app_ota_show(uint32_t step, int32_t code)
 }
 /* ---- the start (1.8 s; a key, a knob or a note ends it): the monolith drawn edge by edge, turning once, two orbits
  * opening round it and the dust falling in; the name written under it; the scan and the progress line of the start */
-#define ND07_VER "1.9.5"
+#define ND07_VER "1.9.6"
 #define BOOT_MS 1800u
 static uint32_t boot_end;                       /* fm1_ms the start ends (0: over) */
 static void boot_paint(int32_t oy, uint32_t t)  /* one 240 x 80 strip, from y = oy (the canvas: 240 x 112 at most) */
@@ -4962,21 +4992,66 @@ static void draw_vis(void)
         }
         break;
     }
-    case PG_FLT: {                              /* the response, the cutoff moving */
-        int32_t li = P[P_RFMODE] ? (int32_t)tm_rf_li : T_RF_LI[P[P_RFFREQ]], cut = (li - LI_55) * 228 / (LI_MAX - LI_55);
-        int32_t px = 0, py = 0, mode = P[P_RFMODE], res = P[P_RFRES], steep = P[P_RFPOLE] ? 14 : 8, mid = 64;
-        for (i = 0; i <= 57; i++) {
-            int32_t x = i * 4, d = x - cut, resp, y, bump = 0, dd = d * d;
-            if (dd < 900) bump = res * (900 - dd) / 900 * 34 / 96;
-            resp = mode == 1 ? (d <= 0 ? 0 : -d * steep / 20) : mode == 2 ? -absi(d) * steep * 23 / 400 : mode == 3 ? (d >= 0 ? 0 : d * steep / 20)
-                 : mode == 4 ? -(dd < 400 ? (400 - dd) * 60 / 400 : 0) : 0;
-            if (mode && mode != 4) resp += bump;
-            y = clampi(mid - resp, 18, 106);
-            cv_rect(6 + x, y, 4, 106 - y, mode ? vk_c(th->cyan, 64) : RGB(26, 26, 30));   /* (filled, as a filter box draws it) */
-            if (i) cv_line(6 + px, py, 6 + x, y, mode ? th->cyan : C_MUTE);
+    case PG_FLT: {                              /* the response the way a filter box draws it, sweeping: the octave grid; the
+                                                   sound as columns of dots, bright where the curve lets them through and dim
+                                                   where it takes them; the last places of the curve as fading ghosts (the LFO
+                                                   or the envelope moving it); the peak a handle, ringing as hard as RES */
+        static int16_t gh[6];                   /* (the cutoff a few frames ago, newest first) */
+        static uint8_t gn, gt;
+        static int16_t bx[24];
+        int32_t li = P[P_RFMODE] ? (int32_t)tm_rf_li : T_RF_LI[P[P_RFFREQ]], cut = rf_cut(), mode = P[P_RFMODE], mid = 64, g, px = 0, py = 0;
+        uint16_t cl = mode ? th->cyan : C_MUTE;
+        vk_bg = EVA ? EV_BG : RGB(5, 5, 7);
+        if (!bx[23]) for (k = 0; k < 24; k++) {   /* (each band's middle on the graph's x) */
+            uint32_t hz = (uint32_t)(FX_EDGE[k] + FX_EDGE[k + 1]) * 43u;
+            bx[k] = (int16_t)(((((ilog2_q8(hz) - ilog2_q8(20u)) * LI_PER_OCT_Q8) >> 16) - LI_55) * 228 / (LI_MAX - LI_55));
+        }
+        for (k = 0; k < 3; k++) {               /* 100 Hz, 1 kHz, 10 kHz */
+            static const uint16_t GL[3] = {239, 580, 921};   /* (their li) */
+            int32_t x = 6 + (GL[k] - LI_55) * 228 / (LI_MAX - LI_55);
+            vk_dash(x, 20, x, 106, C_DK);
+        }
+        for (i = 0; i < 57; i++) {              /* under the curve a glow, bright at the edge and fading down */
+            int32_t x = i * 4, y = clampi(mid - rf_resp(x + 2, cut), 18, 106), b1 = y + 6 < 106 ? y + 6 : 106, b2 = y + 18 < 106 ? y + 18 : 106;
+            uint16_t c = mode ? th->cyan : C_MUTE;
+            cv_rect(6 + x, y, 4, b1 - y, vk_c(c, 70)); cv_rect(6 + x, b1, 4, b2 - b1, vk_c(c, 38)); cv_rect(6 + x, b2, 4, 106 - b2, vk_c(c, 18));
+        }
+        for (k = 0; k < 24; k++) {              /* the sound: a column of dots a band */
+            int32_t x = bx[k], h = (int32_t)fx_band[k] * 80 / 255, yc = clampi(mid - rf_resp(x, cut), 18, 106), y;
+            if (x < 0 || x > 228) continue;
+            for (y = 104; y > 104 - h; y -= 4) cv_rect(6 + x, y, 2, 2, mode && y < yc ? vk_c(th->mut, 90) : mode ? mix565(cl, C_TXT, 120) : vk_c(C_TXT, 110));
+        }
+        if (mode && ++gt >= 3u) {               /* (a ghost every 3 frames) */
+            gt = 0;
+            for (g = 5; g > 0; g--) gh[g] = gh[g - 1];
+            gh[0] = (int16_t)cut; if (gn < 6u) gn++;
+        }
+        if (!mode) gn = 0;
+        for (g = (int32_t)gn - 1; g >= 1; g--) {   /* the ghosts, oldest faintest; none when it holds still */
+            if (absi(gh[g] - cut) < 2) continue;
+            for (i = 0; i <= 57; i++) {
+                int32_t x = i * 4, y = clampi(mid - rf_resp(x, gh[g]), 18, 106);
+                if (i) cv_line(6 + px, py, 6 + x, y, vk_c(th->acc, 170 - g * 26));
+                px = x; py = y;
+            }
+        }
+        for (i = 0; i <= 57; i++) {             /* the curve, two pixels thick */
+            int32_t x = i * 4, y = clampi(mid - rf_resp(x, cut), 18, 106);
+            if (i) { cv_line(6 + px, py, 6 + x, y, cl); cv_line(6 + px, py + 1, 6 + x, y + 1, vk_c(cl, 140)); }
             px = x; py = y;
         }
-        if (mode) cv_rect(6 + cut, 16, 1, 92, th->acc);
+        if (mode) {                             /* the handle at the peak, and its ringing: RES rings, the louder the more */
+            int32_t hy = clampi(mid - rf_resp(cut, cut), 22, 104), r, n = P[P_RFRES] / 25, hx = 6 + cut;
+            uint32_t ph = (uint32_t)fm1_ms * (uint32_t)(3 + P[P_RFRES] / 12);
+            for (r = 0; r < n; r++) {
+                int32_t rr = 4 + (int32_t)((ph / 40u + (uint32_t)r * 64u) % 256u) * 18 / 256;
+                vk_ell(hx, hy, rr, rr * 2 / 3, 0x80000000u, 0x80000000u, 12, vk_c(th->acc, 230 - rr * 10 + fx_lv / 4));
+            }
+            cv_line(hx, hy - 4, hx + 4, hy, th->acc); cv_line(hx + 4, hy, hx, hy + 4, th->acc);
+            cv_line(hx, hy + 4, hx - 4, hy, th->acc); cv_line(hx - 4, hy, hx, hy - 4, th->acc);
+            cv_pset(hx, hy, C_TXT);
+            vk_dash(hx, hy + 6, hx, 106, th->acc);
+        }
         cv_text(8, 0, &FONT_S, P[P_RFPOLE] ? "ZDF 24dB SVF" : "ZDF 12dB SVF", th->acc);
         fmt_hz(s, T_HZ[clampi(li, 0, 1023)]); cv_text_fit(150, 0, 84, s, th->cyan, 2);
         break;

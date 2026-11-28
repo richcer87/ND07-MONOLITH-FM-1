@@ -1,6 +1,15 @@
 # ND-07 // MONOLITH · FM-1 · historial de cambios
 
-## v1.9.6 (en curso): calibrar contra las grabaciones
+## v1.9.6 (en curso): dos pantallas nuevas y calibrar contra las grabaciones
+
+- **10 RES MOD FILTER:** fuera la topografía. La curva como en una caja de filtro, con brillo abajo; el sonido en
+  columnas de puntos, encendidos donde pasa y apagados donde el filtro los corta; cuando la curva se mueve deja
+  fantasmas que se desvanecen (el barrido del LFO o de la envolvente se ve como un abanico); el pico es una manija que
+  vibra con RES.
+- **05 SAMPLE LAB:** fuera el anillo girando. El slot como una tira y la herramienta trabajándola en bucle: REVERSE la
+  voltea como carta, LOOP aprieta la región hasta los bordes, FADE IN / OUT cierran su cuña, HALF / DOUBLE la estiran o
+  la encogen, NORMALIZE la sube a escala completa, REVERT y FACTORY la rebobinan. El signo de la herramienta a la
+  izquierda; la cabeza que toca, encima.
 
 - `tools/compare.py` alinea las dos tomas solo (por la envolvente de nivel) y empareja las notas por tiempo, no por
   orden: una nota que se partió en dos ya no recorre las siguientes. El pitch es la mediana de cuadros de 100 ms y
