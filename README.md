@@ -346,7 +346,23 @@ python3 tools/gen_nd07_tables.py                  # tablas (seno, tanh, filtros,
 python3 tools/gen_samples.py                      # los samples de fábrica
 ```
 
-`firmware/src/nd07.c` es la app. Reglas del chip: solo enteros, sin división de 64 bits, sin constantes que parezcan
+`firmware/src/nd07.c` es la app; incluye, en orden, sus partes de `firmware/src/nd07/` (una sola unidad de
+compilación, todo sigue `static`):
+
+| archivo | qué tiene |
+|---|---|
+| `params.c` | los parámetros: rangos, nombres, páginas; cómo los lee el motor (Q8) |
+| `coef.c` | ayudantes de DSP, el banco de samples, los coeficientes (k_update) |
+| `voice.c` | los LFO y la voz: osciladores, sample, granos y efectos, muestra por muestra |
+| `chips.c` | 01 ENGINE: los chips de las consolas |
+| `chain.c` | la cadena por bloques (stage_src .. stage_out), PRINT, la interrupción de audio |
+| `actions.c` | las notas y lo que hacen los controles: páginas, assets, recetas, sample lab, undo, locks |
+| `screen.c` | la pantalla: encabezado, CRT, la capa de movimiento y su kit |
+| `screen_parts.c` | los sólidos, los chips trabajando, las pantallas de actualización y de inicio |
+| `draw.c` | cada página (draw_vis), las perillas, el pie |
+| `session.c` | la sesión en flash, la entrada, el ciclo principal |
+
+Reglas del chip: solo enteros, sin división de 64 bits, sin constantes que parezcan
 direcciones de ROM (`docs/RULES.md`); revisado compilando a RISC-V de 32 bits sin FPU (-O1, -O2, -Os). Probado con 300
 patches aleatorios con todos los módulos: sin pasarse del techo del limitador, sin DC ni inestabilidad del resonador.
 
