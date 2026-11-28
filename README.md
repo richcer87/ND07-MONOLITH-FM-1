@@ -136,6 +136,12 @@ cual suena) y el driver, que pasa a ser B.
 | **DMG** | Game Boy | DUTY, PULSE 2, WAVE, W VOL, NOISE, ENV, ZOMBIE | Dos pulsos (DUTY: 12.5, 25, 50 o 75 %), el canal de onda de 32 pasos de 4 bits con su volumen 100/50/25 %, el ruido LFSR (NOISE: LONG de 15 bits o SHORT de 7), la envolvente de volumen por hardware (64 Hz) y **ZOMBIE**: el volumen empujado hacia arriba hasta dar la vuelta. Sale por el capacitor de salida. |
 | **2A03** | NES / Famicom | DUTY, PULSE 2, TRIANGLE, NOISE, DECAY, SWEEP, OUT | Dos pulsos (DUTY: 12.5, 25, 50 o 75 %; PULSE 2 al unísono, desafinado, una octava o una quinta arriba), el **triángulo** de 32 pasos de 4 bits (sin volumen: suena o no, como en la consola; NOTE o una octava abajo), el ruido LFSR de 15 bits con sus 16 periodos NTSC (NOISE: LONG o SHORT, el modo de 93 pasos), el **DECAY** de la envolvente por hardware (cuadros de 240 Hz) y el **SWEEP** de los pulsos. **OUT**: la salida de la NES (dos pasa-altos, 90 y 440 Hz: el sonido delgado de los bajos) o la de la Famicom (solo 37 Hz). |
 
+**Acordes en los chips (1.9.8).** En YM2149, DMG y 2A03, cada tecla que sostienes toma un canal del chip, como en un
+tracker: la más nueva es la voz (canal 1) y las dos de antes, la más reciente primero, toman los canales 2 y 3. YM2149:
+sus tres cuadradas, en lugar de CHORD. DMG: el pulso 2 y luego la onda. 2A03: el pulso 2 y luego el triángulo. Cada
+nota cae en la rejilla de periodos de su canal, así que el acorde desafina como en la consola. Es una sola envolvente
+(la voz es una); con una tecla, los knobs mandan como siempre. YM2612, SPC700 y SCSP siguen siendo una voz.
+
 **Con la aritmética de cada chip.** Lo que el chip hace con números se hace con sus números:
 
 - **YM2149:** la tabla de su DAC medida (no la teórica de 1.5 dB); la nota pasa por su periodo de tono de 12 bits a

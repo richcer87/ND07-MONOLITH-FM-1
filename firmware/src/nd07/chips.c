@@ -47,6 +47,23 @@ static int32_t box_hi(uint32_t a, uint32_t inc, uint32_t pw)   /* the part of th
     while ((inc >> s) > 0xFFFFu) s++;
     return (int32_t)(((m >> s) << 15) / ((inc >> s) | 1u));
 }
+/* The chip's chord: the other keys held, a channel each, as a tracker gives a channel its note. The voice stays one
+ * (one envelope, the newest key on channel 1); the keys held before it, newest first, take channels 2 and 3. On the
+ * chips with tone channels to give: YM2149 (its three tones), DMG (pulse 2, then the wave), 2A03 (pulse 2, then the
+ * triangle). One key: the knobs as they are. The main loop writes it (chd_set, the ratios before the count), the
+ * audio reads chd_sig first */
+static volatile uint32_t chd_sig, chd_mul[2];   /* (Q16: the key's pitch over the voice's) */
+static volatile uint8_t chd_n;
+static void chd_take(void)                      /* (the audio: the chord, when it has changed) */
+{
+    uint32_t s = chd_sig, n = chd_n, k;
+    EN.csig = s;
+    EN.nch = (uint8_t)(n ? n + 1u : 0u);
+    EN.cmul[0] = 65536u;
+    for (k = 0; k < 2u; k++) EN.cmul[k + 1u] = chd_mul[k];
+    EN.cp2 = n >= 1u; EN.ctri = n >= 2u; EN.cwav = n >= 2u;
+    EN.qin = 0;                                 /* (the channels' periods again) */
+}
 static void eng_note(uint32_t start)            /* a new note: each chip from the start of its note */
 {
     uint32_t k;
@@ -97,11 +114,15 @@ static int32_t eng_dmg(uint32_t inc)
         pw = t <= 4u ? pulse_w((int32_t)t) : t == 5u ? pulse_w(3) : 0u;
         nv = t >= 5u ? 15 : 0; sh = t == 7u;
     }
+    uint32_t p2 = K.d_p2, wv = K.d_wave, wsh = K.d_wsh;
+    if (EN.csig != chd_sig) chd_take();
+    if (EN.cp2) p2 = 1u;                        /* (a chord: pulse 2 the second key, the wave the third) */
+    if (EN.cwav) { if (!wv) wv = 2u; if (wsh > 1u) wsh = 1u; }
     if (inc != EN.qin) {                        /* a new note: the nearest the 11-bit period can play, each channel */
         EN.qin = inc;
         EN.qout[0] = DMG_CLK16 / grid_div(DMG_CLK16, inc, 2048u) << 4;
-        EN.qout[1] = DMG_CLK16 / grid_div(DMG_CLK16, (uint32_t)(((uint64_t)inc * K.d_p2mul) >> 16), 2048u) << 4;
-        EN.qout[2] = (DMG_CLK16 >> 1) / grid_div(DMG_CLK16 >> 1, inc, 2048u) << 4;   /* (the wave: 65536 / (2048 - x)) */
+        EN.qout[1] = DMG_CLK16 / grid_div(DMG_CLK16, (uint32_t)(((uint64_t)inc * (EN.cp2 ? EN.cmul[1] : K.d_p2mul)) >> 16), 2048u) << 4;
+        EN.qout[2] = (DMG_CLK16 >> 1) / grid_div(DMG_CLK16 >> 1, EN.cwav ? (uint32_t)(((uint64_t)inc * EN.cmul[2]) >> 16) : inc, 2048u) << 4;   /* (the wave: 65536 / (2048 - x)) */
         EN.qn = dmg_noise(inc);
     }
     if (K.d_eper && ++EN.ecnt >= K.d_eper) {    /* the volume envelope: a step every n / 64 s, pulses and noise */
@@ -111,8 +132,8 @@ static int32_t eng_dmg(uint32_t inc)
     if (K.d_zper && ++EN.zcnt >= K.d_zper) { EN.zcnt = 0; EN.vol[0] = (EN.vol[0] + 1) & 15; EN.vol[1] = (EN.vol[1] + 1) & 15; }
     a = EN.ph[0]; EN.ph[0] = a + EN.qout[0];
     out += EN.vol[0] * box_hi(a, EN.qout[0], pw);
-    if (K.d_p2) { a = EN.ph[1]; EN.ph[1] = a + EN.qout[1]; out += EN.vol[1] * box_hi(a, EN.qout[1], pw); }
-    if (K.d_wave && K.d_wsh < 4u) out += (DMG_W[K.d_wave - 1u][(EN.ph[2] += EN.qout[2]) >> 27] >> K.d_wsh) << 15;
+    if (p2) { a = EN.ph[1]; EN.ph[1] = a + EN.qout[1]; out += EN.vol[1] * box_hi(a, EN.qout[1], pw); }
+    if (wv && wsh < 4u) out += (DMG_W[wv - 1u][(EN.ph[2] += EN.qout[2]) >> 27] >> wsh) << 15;
     if (nv) {                                   /* the LFSR: 15 bits, or 7 (SHORT) */
         EN.nacc += EN.qn;
         for (n = EN.nacc >> 16; n > 0u; n--) {
@@ -137,13 +158,16 @@ static int32_t eng_nes(uint32_t inc)           /* the NES's 2A03: two pulses, th
         pw = t <= 4u ? pulse_w((int32_t)t) : 0u;
         if (t >= 5u) { p2 = 0; tri = t == 5u ? (tri ? tri : 1u) : 0u; nz = t == 6u ? 1u : t == 7u ? 2u : 0u; }
     }
+    if (EN.csig != chd_sig) chd_take();
+    if (EN.cp2) p2 = 1u;                        /* (a chord: pulse 2 the second key, the triangle the third) */
+    if (EN.ctri) tri = 1u;
     if (inc != EN.qin) {                        /* a new note: its periods (11 bits), the noise's nearest of sixteen */
         uint32_t d, best = 0, be = 0xFFFFFFFFu, tn = inc >> 12;   /* (the noise near 16 x the note, Q16 steps) */
         EN.qin = inc;
         EN.mpos = grid_div(NES_P16, inc, 2048u);   /* (pulse 1's period: SWEEP moves it) */
         EN.qout[0] = NES_P16 / EN.mpos << 4;
-        EN.qout[1] = NES_P16 / grid_div(NES_P16, (uint32_t)(((uint64_t)inc * K.n_p2mul) >> 16), 2048u) << 4;
-        EN.qout[2] = (NES_P16 >> 1) / grid_div(NES_P16 >> 1, tri == 2u ? inc >> 1 : inc, 2048u) << 4;   /* (32 steps: / 32) */
+        EN.qout[1] = NES_P16 / grid_div(NES_P16, (uint32_t)(((uint64_t)inc * (EN.cp2 ? EN.cmul[1] : K.n_p2mul)) >> 16), 2048u) << 4;
+        EN.qout[2] = (NES_P16 >> 1) / grid_div(NES_P16 >> 1, EN.ctri ? (uint32_t)(((uint64_t)inc * EN.cmul[2]) >> 16) : tri == 2u ? inc >> 1 : inc, 2048u) << 4;   /* (32 steps: / 32) */
         for (k = 0; k < 16; k++) { d = NES_N16 / NP[k]; d = d > tn ? d * 16u / (tn | 1u) : tn * 16u / (d | 1u); if (d < be) { be = d; best = (uint32_t)k; } }
         EN.qn = NES_N16 / NP[best];
     }
@@ -182,9 +206,12 @@ static int32_t eng_ym(uint32_t inc, uint32_t step)
     uint32_t k, s, old, lvl, m = K.y_mix, n, tm = K.m_len[2] ? (uint32_t)V.c_tim : 0u;
     if (tm) m = tm <= 5u ? tm - 1u : 0u;        /* TIMBRE: the mixer, a frame at a time */
     int32_t out = 0;
+    uint32_t nch;
+    if (EN.csig != chd_sig) chd_take();
+    nch = EN.nch ? EN.nch : K.y_nch;            /* (a chord: a tone a key, in place of CHORD) */
     if (inc != EN.qin) {                        /* a new note (or a bend): its tone periods, the noise's, the buzz's */
         EN.qin = inc;
-        for (k = 0; k < K.y_nch; k++) EN.qout[k] = YM_CLK16 / grid_div(YM_CLK16, k ? (uint32_t)(((uint64_t)inc * K.y_mul[k]) >> 16) : inc, 4095u) << 4;
+        for (k = 0; k < nch; k++) EN.qout[k] = YM_CLK16 / grid_div(YM_CLK16, k ? (uint32_t)(((uint64_t)inc * (EN.nch ? EN.cmul[k] : K.y_mul[k])) >> 16) : inc, 4095u) << 4;
         n = grid_div((uint32_t)K.y_np * (C4_INC >> 4), inc, 31u);   /* NOISE: its period over the note, whole */
         EN.qn = YM_N16 / n;                     /* (Q16 steps a sample) */
         EN.qout[3] = YM_CLK16 / grid_div(YM_CLK16 >> 4, (uint32_t)(((uint64_t)inc * K.y_bmul) >> 16), 65535u);   /* BUZZER: EP */
@@ -209,7 +236,7 @@ static int32_t eng_ym(uint32_t inc, uint32_t step)
     case 8: lvl = EN.ecy & 1u ? 31u - s : s; break;
     default: lvl = 31u;
     }
-    for (k = 0; k < K.y_nch; k++) {            /* each channel: how long its output is on this sample, its resistor */
+    for (k = 0; k < nch; k++) {                 /* each channel: how long its output is on this sample, its resistor */
         uint32_t a0 = EN.ph[k];
         int32_t g, t;
         EN.ph[k] = a0 + EN.qout[k];
@@ -228,7 +255,7 @@ static int32_t eng_ym(uint32_t inc, uint32_t step)
     out = (int32_t)(((((uint32_t)out * 16306u) >> 15) << 15) / (uint32_t)(YM_S0 + YM_G0 + out));
     out = out * 1749 >> 8;                      /* (one channel at full: as loud as before) */
     EN.lv[0] = (int32_t)lvl;
-    return dcblock((int32_t)(((int64_t)out * K.y_g) >> 15), &EN.hp_x, &EN.hp_y);
+    return dcblock((int32_t)(((int64_t)out * (EN.nch ? (int32_t)(51800u / nch) : K.y_g)) >> 15), &EN.hp_x, &EN.hp_y);
 }
 static const uint8_t LOG2F[256] = {   /* (log2(1 + i / 256), Q6: an amplitude to the chip's attenuation) */
     0, 0, 1, 1, 1, 2, 2, 2, 3, 3, 4, 4, 4, 5, 5, 5, 6, 6, 6, 7, 7, 7, 8, 8, 8, 9, 9, 9, 10, 10, 10, 11, 11, 11, 12,

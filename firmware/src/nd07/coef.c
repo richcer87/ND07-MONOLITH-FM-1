@@ -323,6 +323,8 @@ static struct {
     uint32_t qin, qout[4], qn, egacc, egcnt, tk;   /* the chip's own pitch grid: the note it was given, what it plays */
     int32_t held, sz[4], catt;                  /* (the S-DSP: its last 32 kHz sample, its output filter; the YM2612's
                                                    carriers: the envelope as their attenuation) */
+    uint32_t csig, cmul[3];                     /* the chord it plays (chd_sig when it was read): each channel's ratio, Q16 */
+    uint8_t nch, cp2, ctri, cwav;               /* (and which channels the chord turns on) */
 } EN;
 #define YM_CLK16 ((uint32_t)(125000ull * 4294967296ull / 44100ull >> 4))   /* (125 kHz as a phase step, / 16) */
 #define YM_N16 ((uint32_t)(125000ull * 65536ull / 44100ull))   /* (125 kHz as steps a sample, Q16) */
