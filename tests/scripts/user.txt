@@ -1,0 +1,22 @@
+# 02 ASSETS C: the USER saves. A YM2149 patch kept in USER 3; CLEAN ALL (back to ND07); SEL loads USER 3 (YM2149 again)
+# btn: 8 HOME (01 B, C, D, 02 A, B, C), 9 SAVE, 3 SEL, 0 OCT-; enc: 2 = K1
+50 enc 2 1
+100 btn 8
+200 btn 8
+300 btn 8
+400 btn 8
+500 btn 8
+600 btn 8
+700 enc 2 2
+800 btn 9
+900 shot
+1000 btndown 3
+1050 btn 0
+1150 btn 0
+1200 btnup 3
+1400 shot
+1500 btn 3
+1700 shot
+1800 keys 0x80
+2400 keys 0
+2600 end

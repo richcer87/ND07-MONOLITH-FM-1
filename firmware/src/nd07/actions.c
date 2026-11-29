@@ -497,7 +497,7 @@ static void reset_module(uint32_t m)
     morph_on = 0;
     for (s = 0; s < 4u; s++) for (k = 0; k < 4u; k++) {
         uint32_t p = PAGE_P[m][s][k];
-        if (p == NO || p == P_SLOT) continue;
+        if (p == NO || p == P_SLOT || p == P_USER) continue;   /* (the slot and the USER save chosen: where you are) */
         if (lock_get(p)) kept++; else P[p] = PD[p].def;
     }
     n[0] = (char)('0' + page_no(m) / 10u); n[1] = (char)('0' + page_no(m) % 10u); n[2] = 0;
@@ -902,10 +902,75 @@ static void clean_all(void)                     /* SEL + OCT- twice: every param
     uint32_t i;
     stop_all();
     morph_on = 0;
-    for (i = 0; i < NP; i++) if (i != P_SLOT && i != P_THEME && i != P_SECRET) P[i] = PD[i].def;
+    for (i = 0; i < NP; i++) if (i != P_SLOT && i != P_THEME && i != P_SECRET && i != P_USER) P[i] = PD[i].def;
     touched();
     say("CLEAN ALL: SEL+REC UNDO");               /* (23 characters: the toast's width) */
     ui_dirty = 0xFF;
+}
+/* FACTORY RESET: SEL held while it starts (the start screen). As installed: every parameter at its default (the theme,
+ * the slot, the hidden pages too), no locks, no A / B, no gesture, page 01, the undo emptied, and that saved as the
+ * session. The recorded samples and the USER saves stay (05 LAB FACTORY: a slot's own sound back) */
+static void session_save(void);
+static void factory_reset(void)
+{
+    uint32_t i;
+    stop_all();
+    for (i = 0; i < NP; i++) P[i] = snapA[i] = snapB[i] = PD[i].def;
+    for (i = 0; i < NLOCKW; i++) locks[i] = 0;
+    has_ab = 0; morph_on = 0; g_n = 0; undo_n = 0;
+    page = PG_CHIP; sub = 0;
+    slot_select(0);
+    session_save();
+    touched(); session_dirty = 0;
+    say("FACTORY RESET");
+    ui_dirty = 0xFF;
+}
+
+/* USER: eight saves of the whole patch (02 ASSETS, C), a 4 KiB blob each. SAVE keeps the patch in the one chosen; SEL
+ * loads it (as an asset: locked knobs stay, undo first, and it plays). The record keeps room for 256 parameters, so a
+ * later version still reads it (the ones it does not know: their defaults) */
+#define USER_MAGIC 0x31525355u                  /* "USR1" */
+typedef struct { uint32_t magic; uint16_t np, eng; int16_t p[256]; } user_t;
+_Static_assert(NP <= 256, "a USER save: room for 256");
+static user_t usr;                              /* (static: off the stack) */
+static uint8_t usr_eng[8];                      /* each save's engine; 255: empty */
+static void user_scan(void)
+{
+    uint32_t i;
+    for (i = 0; i < 8u; i++)
+        usr_eng[i] = (uint8_t)(blob_load(i, &usr, sizeof usr) == 0 && usr.magic == USER_MAGIC && usr.np ? (usr.eng < NENG ? usr.eng : 0u) : 255u);
+}
+static void user_save(uint32_t k)
+{
+    uint32_t i;
+    char t[24];
+    k &= 7u;
+    usr.magic = USER_MAGIC; usr.np = NP; usr.eng = (uint16_t)P[P_ENG];
+    for (i = 0; i < 256u; i++) usr.p[i] = i < NP ? P[i] : 0;
+    all_off();
+    if (blob_save(k, &usr, sizeof usr)) { say("SAVE FAILED"); return; }
+    usr_eng[k] = (uint8_t)P[P_ENG];
+    t[0] = 0; cat(t, "SAVED TO "); cat(t, E_USER[k]);
+    say(t);
+    ui_dirty |= 2;
+}
+static void user_load(uint32_t k)
+{
+    uint32_t i;
+    char t[24];
+    k &= 7u;
+    if (usr_eng[k] == 255u || blob_load(k, &usr, sizeof usr) || usr.magic != USER_MAGIC) { t[0] = 0; cat(t, E_USER[k]); cat(t, " IS EMPTY"); say(t); return; }
+    push_undo();
+    for (i = 0; i < NP; i++) {
+        if (i == P_THEME || i == P_SECRET || i == P_USER) continue;
+        set_unlocked(i, i < usr.np ? usr.p[i] : PD[i].def);
+    }
+    slot_select(P[P_SLOT]);
+    asset_cur = 255u;
+    touched();
+    t[0] = 0; cat(t, E_USER[k]); cat(t, " LOADED");
+    say(t);
+    audition();
 }
 static void module_random(void)                 /* SEL + OCT+: this page's module at random (ASSETS: an asset at random) */
 {
@@ -947,6 +1012,7 @@ static void page_action(void)
         return;
     }
     if (page == PG_ASSET && !sub) { asset_take((uint32_t)P[P_ASSET] % NASSET); return; }   /* load the asset, play it */
+    if (page == PG_ASSET && sub == 2u) { user_load((uint32_t)P[P_USER]); return; }   /* C: the USER save */
     if (page == PG_VAR && sub == 1u) { morph_store(var_store_b()); return; }   /* B: STORE A, then B (both kept: the side MORPH is nearer) */
     if (page == PG_VAR) { P[P_VSEED] = (int16_t)rnd_range(1, 999); say("NEW SEED"); ui_dirty |= 2 | 4; audition(); return; }
     if (page == PG_ASSET) {                     /* B: a new sound of the PRESET's kind, on the engine */

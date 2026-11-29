@@ -1,0 +1,9 @@
+# FACTORY RESET: SEL held from the start for 2 s (HOLD SEL: FACTORY RESET, then FACTORY RESET)
+# btn: 3 SEL
+10 btndown 3
+1000 shot
+2300 shot
+2400 btnup 3
+2600 keys 0x80
+3200 keys 0
+3400 end

@@ -6,10 +6,11 @@ typedef struct { uint32_t ver; int16_t p[NP]; uint32_t lk[NLOCKW]; int16_t a[NP]
 _Static_assert(NP <= NLOCKW * 32, "the locks: a bit a parameter");
 _Static_assert(sizeof(session_t) <= SECTOR_MAX, "the session must fit the settings sector");
 _Static_assert(NPAGE <= 24, "a page's change flag (1 << PMOD) must stay below KG_NOTE");
-#define SESSION_VER (0x0D071400u + NP)       /* (v1.9.9.1: the YM2612's DT / CH3; v1.9.3 0x0D0713..: the macros; before,
-                                                   NP_V19: v1.9 0x0D0712.., v1.8 0x0D0711.., v1.6 / v1.7 0x0D0710..) */
+#define SESSION_VER (0x0D071500u + NP)       /* (v1.9.9.2: the USER save; v1.9.9.1 0x0D0714..: the YM2612's DT / CH3;
+                                                   v1.9.3 0x0D0713..: the macros; before, NP_V19: v1.9 0x0D0712.., v1.8
+                                                   0x0D0711.., v1.6 / v1.7 0x0D0710..) */
 _Static_assert(sizeof(session_t) <= SECTOR_MAX, "the session: one settings sector");
-_Static_assert(P_MT0 + 15 == NP - 1, "a new parameter goes last, and session_load learns the old layout");
+_Static_assert(P_USER == NP - 1, "a new parameter goes last, and session_load learns the old layout");
 static void session_save(void)
 {
     session_t ss;
@@ -30,19 +31,23 @@ typedef struct { uint32_t ver; int16_t p[NP_V11]; uint32_t lk[NLOCKW]; int16_t a
 /* the v1.4 / v1.5 session: without CHIP ENGINE and the secret (added last) */
 typedef struct { uint32_t ver; int16_t p[NP_V15]; uint32_t lk[NLOCKW]; int16_t a[NP_V15], b[NP_V15]; uint8_t ab, mon, gn, gx[GEST_MAX], gy[GEST_MAX]; } session_v15_t;
 typedef struct { uint32_t ver; int16_t p[NP_V19]; uint32_t lk[NLOCKW]; int16_t a[NP_V19], b[NP_V19]; uint8_t ab, mon, gn, gx[GEST_MAX], gy[GEST_MAX]; } session_v19_t;
+/* the v1.9.3 .. v1.9.9.1 session: without the USER save chosen (added last) */
+typedef struct { uint32_t ver; int16_t p[NP_V193]; uint32_t lk[NLOCKW]; int16_t a[NP_V193], b[NP_V193]; uint8_t ab, mon, gn, gx[GEST_MAX], gy[GEST_MAX]; } session_v193_t;
 /* the v1.2 / v1.3 session: without SOUND CHIPS (added last) */
 typedef struct { uint32_t ver; int16_t p[NP_V13]; uint32_t lk[NLOCKW]; int16_t a[NP_V13], b[NP_V13]; uint8_t ab, mon, gn, gx[GEST_MAX], gy[GEST_MAX]; } session_v13_t;
 static void session_load(void)
 {
-    static union { session_t n; session_v11_t o; session_v13_t m; session_v15_t f; session_v19_t g; } u;   /* (static: 2.5 KB off the stack) */
+    static union { session_t n; session_v11_t o; session_v13_t m; session_v15_t f; session_v19_t g; session_v193_t h; } u;   /* (static:
+                                                   2.5 KB off the stack) */
     uint32_t i, np = NP;
     int v17 = 0, v18 = 0, v199 = 1;            /* (v199: a session before the YM2612's DT / CH3) */
     const int16_t *pp, *pa, *pb;
     const uint32_t *lk;
     const uint8_t *tail;
     for (i = 0; i < NP; i++) P[i] = PD[i].def;
-    if (!settings_load(&u.n, sizeof u.n) && (u.n.ver == SESSION_VER || u.n.ver == 0x0D071300u + NP)) {
-        pp = u.n.p; pa = u.n.a; pb = u.n.b; lk = u.n.lk; tail = &u.n.ab; v199 = u.n.ver != SESSION_VER;
+    if (!settings_load(&u.n, sizeof u.n) && u.n.ver == SESSION_VER) { pp = u.n.p; pa = u.n.a; pb = u.n.b; lk = u.n.lk; tail = &u.n.ab; v199 = 0; }
+    else if (!settings_load(&u.h, sizeof u.h) && (u.h.ver == 0x0D071400u + NP_V193 || u.h.ver == 0x0D071300u + NP_V193)) {
+        np = NP_V193; pp = u.h.p; pa = u.h.a; pb = u.h.b; lk = u.h.lk; tail = &u.h.ab; v199 = u.h.ver != 0x0D071400u + NP_V193;
     }
     else if (!settings_load(&u.g, sizeof u.g) && (u.g.ver == 0x0D071200u + NP_V19 || u.g.ver == 0x0D071100u + NP_V19 || u.g.ver == 0x0D071000u + NP_V19)) {
         np = NP_V19; pp = u.g.p; pa = u.g.a; pb = u.g.b; lk = u.g.lk; tail = &u.g.ab;
@@ -78,7 +83,7 @@ static void session_load(void)
         volatile int16_t *q[3] = {P, snapA, snapB};
         for (i = 0; i < 3u; i++) if (q[i][P_ENG] == 2 && q[i][P_E6] > 0) q[i][P_E6] = (int16_t)(30 + (q[i][P_E6] * 7 + 9) / 10);
     }
-    if (np < NP) { drv_macros(P); drv_macros(snapA); drv_macros(snapB); }   /* (before v1.9.3: ARP and STEPS as macros) */
+    if (np < NP_V193) { drv_macros(P); drv_macros(snapA); drv_macros(snapB); }   /* (before v1.9.3: ARP and STEPS as macros) */
     has_ab = tail[0] & 3u; morph_on = has_ab == 3u && tail[1];   /* ab, mon, gn, gx[], gy[]: the same in both */
     for (i = 0; i < GEST_MAX; i++) { g_x[i] = tail[3 + i] & 127u; g_y[i] = tail[3 + GEST_MAX + i] & 127u; }
     g_n = tail[2] <= GEST_MAX ? tail[2] : 0u;
@@ -302,18 +307,18 @@ static void app_init(void)                      /* the session, the tables, the 
     for (i = 0; i < NP; i++) {                  /* the page of each parameter, the LFO targets */
         uint32_t m, s, k;
         for (m = NPAGE; m-- > 0;) if (m != PG_ASSET) for (s = 0; s < 4u; s++) for (k = 0; k < 4u; k++) if (PAGE_P[m][s][k] == i) PMOD[i] = (uint8_t)m;   /* (its module: ASSETS only repeats some) */
-        if (i == P_CPRE || i == P_ASSET || (i >= P_EECHO && i <= P_ETONE) || i == P_CDUTY || i == P_CNOISE) PMOD[i] = PG_ASSET;   /* (but
+        if (i == P_CPRE || i == P_ASSET || i == P_USER || (i >= P_EECHO && i <= P_ETONE) || i == P_CDUTY || i == P_CNOISE) PMOD[i] = PG_ASSET;   /* (but
                                                    NEW SFX and the asset are its own, and the knobs retired in v1.8 rest here) */
         {                                       /* not a mod target: what no modulation could move (lists of actions, the
                                                    seed, the batch, the meters) */
             static const uint8_t NT[] = {P_SLOT, P_THEME, P_RECM, P_VSEED, P_VKEYS, P_VLOCK, P_HAAMT, P_EVOLVE, P_BMODE, P_BCNT, P_BSPC,
                                          P_BGATE, P_TRATE, P_TPOOL, P_TORDER, P_LMATCH, P_LTGT, P_QSWP, P_QCRV, P_SPASS,
-                                         P_MATK, P_MDEC, P_PMODE, P_PHITS, P_PTIME, P_PFALL, P_PPIT, P_PJIT, P_STOOL, P_SAMT, P_RECIPE, P_ASSET, P_RSV1, P_RSV2};
+                                         P_MATK, P_MDEC, P_PMODE, P_PHITS, P_PTIME, P_PFALL, P_PPIT, P_PJIT, P_STOOL, P_SAMT, P_RECIPE, P_ASSET, P_RSV1, P_RSV2, P_USER};
             int no = PD[i].fmt == F_TGT || PMOD[i] == PG_PAD || i >= P_EMU;
             for (s = 0; s < sizeof NT; s++) if (NT[s] == i) no = 1;
             if (!no) TGT[NTGT++] = (uint8_t)i;
         }
-        NOMORPH[i] = i == P_SLOT || i == P_THEME || i == P_ASSET || PD[i].fmt == F_TGT || PMOD[i] == PG_PAD ||
+        NOMORPH[i] = i == P_SLOT || i == P_THEME || i == P_ASSET || i == P_USER || PD[i].fmt == F_TGT || PMOD[i] == PG_PAD ||
                      PMOD[i] == PG_VAR || PMOD[i] == PG_BAT || PMOD[i] == PG_LAB || i >= P_EMU;
         CONT[i] = PD[i].fmt != F_ENUM && PD[i].fmt != F_SLOT && PD[i].fmt != F_TGT && PD[i].hi - PD[i].lo >= 10;
         E[i] = P[i];
@@ -328,6 +333,7 @@ static void app_init(void)                      /* the session, the tables, the 
     for (i = 0; i < 8u; i++)                    /* which slots hold a recording */
         if (slot_load(i, &rec, sizeof rec) == 0 && rec.len >= 256u && rec.len <= SMP_MAX) { SL[i].user = 1; SL[i].len = (uint16_t)rec.len; }
     slot_select(P[P_SLOT]);
+    user_scan();                                /* (which USER saves hold a patch) */
     oct_shift = 0;
     lcd_fill(0, 0, 240, 240, C_BLACK);
     k_update(KG_ALL);
@@ -349,8 +355,10 @@ static void app_main(void)
 {
     uint32_t prev_keys = 0, t_vis = 0, t_knob = 0, t_meter = 0, sel_used = 0, sel_down = 0, kpend = 0, act, i;
     uint32_t rst_t = 0;                         /* (the last SEL + OCT-: a second one within 1 s is CLEAN ALL) */
+    uint32_t t0, fr_t = 0, fr = 0;              /* (FACTORY RESET: SEL down in the first 3 s, held 2 s; fr: 1 armed, 2 done) */
     uint16_t kpend_t[27] = {0};
     app_init();
+    t0 = fm1_ms;
     for (;;) {
         uint32_t keys, down, up, b, rel, k;
         int32_t e;
@@ -362,6 +370,11 @@ static void app_main(void)
         b = fm1_input_edges(&rel);
         act = b;                                /* (anything touched: the start screen ends) */
         if (b & (1u << BTN_SEL)) { sel_down = 1; sel_used = 0; sel_t = fm1_ms; help_n = 0; }
+        if (!fr && sel && fm1_ms - t0 < 3000u) { fr = 1; fr_t = fm1_ms; say("HOLD SEL: FACTORY RESET"); }
+        if (fr == 1u) {
+            if (!sel || (b & ~(1u << BTN_SEL))) fr = 2;   /* (let go before, or another button: nothing) */
+            else if (fm1_ms - fr_t >= 2000u) { fr = 2; factory_reset(); sel_used = 1; }
+        }
         for (k = 0; k < NGRP; k++)
             if (b & (1u << GRP_BTN[k])) {           /* its modules in turn, each one's knob sets in turn */
                 if (sel && GRP_BTN[k] == BTN_LFO) { secret_toggle(); sel_used = 1; continue; }
@@ -381,7 +394,11 @@ static void app_main(void)
         if (b & (1u << BTN_PLAY)) { if (sel) { stop_all(); sel_used = 1; } else note_on(60, 32767); }
         if (rel & (1u << BTN_PLAY)) note_off(60);
         if (b & (1u << BTN_REC)) { if (sel) { undo(); sel_used = 1; } else happy_accident(); }
-        if (b & (1u << BTN_SAVE)) { if (sel) { for (i = 0; i < NLOCKW; i++) locks[i] = 0; say("ALL LOCKS CLEARED"); ui_dirty |= 4; sel_used = 1; } else session_save(); }
+        if (b & (1u << BTN_SAVE)) {
+            if (sel) { for (i = 0; i < NLOCKW; i++) locks[i] = 0; say("ALL LOCKS CLEARED"); ui_dirty |= 4; sel_used = 1; }
+            else if (page == PG_ASSET && sub == 2u) user_save((uint32_t)P[P_USER]);   /* (02 ASSETS C: into the USER save) */
+            else session_save();
+        }
         if (b & (1u << BTN_OCT_DOWN)) {
             if (sel) {                          /* (the escalation pushes no undo step: one SEL + REC undoes both taps) */
                 if (rst_t && fm1_ms - rst_t < 1000u) { clean_all(); rst_t = 0; }
@@ -399,7 +416,8 @@ static void app_main(void)
             if (help_n) { toast[0] = 0; ui_dirty |= 8; }
             sel_down = 0; help_n = 0;
         }
-        if (sel && sel_down && !sel_used && fm1_ms - sel_t >= 700u + help_n * 900u) {   /* SEL held: its second jobs, in turn */
+        if (sel && sel_down && !sel_used && fr != 1u && fm1_ms - sel_t >= 700u + help_n * 900u) {   /* (not while it may be a
+                                                   FACTORY RESET) */   /* SEL held: its second jobs, in turn */
             static const char *const HELP[10] = {"SEL+K1..K4: LOCK", "SEL+REC: UNDO", "SEL+PLAY: STOP ALL", "SEL+OCT-: RESET MODULE",
                                                  "SEL+OCT- x2: CLEAN ALL", "SEL+OCT+: RANDOMIZE", "SEL+SAVE: UNLOCK ALL",
                                                  "SEL+SELECT: KNOB SET", "SEL+ALGORITHM: THEME", "SEL+PRESETS: ASSET"};

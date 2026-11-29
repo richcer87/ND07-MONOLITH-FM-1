@@ -1,5 +1,18 @@
 # ND-07 // MONOLITH · FM-1 · historial de cambios
 
+## v1.9.9.2: FACTORY RESET, USER y un inicio limpio
+
+- **FACTORY RESET:** SEL presionado al prender (o en los primeros 3 s), sostenido 2 s. Todo como recién instalado y
+  guardado así; los samples grabados y los USER se quedan. Soltar antes u otro botón lo cancela.
+- **02 ASSETS C, USER:** ocho patches tuyos. SAVE guarda ahí, SEL carga y toca (respeta locks, con UNDO). Cada uno
+  muestra su motor. Viven aparte de la sesión, en su propio lugar del flash.
+- **Un inicio limpio:** los valores de fábrica ya no traen filtro, OTT, delay ni reverb (antes REV MIX 18 %, DLY MIX
+  15 %, el filtro LP y el OTT). CLEAN ALL y FACTORY RESET suenan secos. Los assets no cambian: siempre ponían sus
+  efectos desde cero.
+- CLEAN ALL y el RESET de módulo no mueven el USER elegido.
+- Sesiones de la 1.9.3 a la 1.9.9.1: se cargan igual (prueba en `chips_test`). Pruebas nuevas: `user.txt` y
+  `reset.txt`.
+
 ## v1.9.9.1: DETUNE en el YM2612
 
 - **DT / CH3** (YM2612, B): de 1 a 30 es el **DETUNE**, cada operador unos cents fuera (hasta +12 / −8 / +4 cents a 30):

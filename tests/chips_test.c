@@ -88,15 +88,37 @@ int main(void)
     near("driver frames: DMG 59.73 Hz (samples)", CHIP_FR[5], 738, 0);
     near("driver frames: 2A03 60.10 Hz (samples)", CHIP_FR[6], 734, 0);
     {                                           /* a v1.9.3 .. v1.9.9 session with CH3 at 50 %: loaded, it is DT / CH3 65 (CH3 50 %) */
-        static session_t ss;
+        static session_v193_t ss;               /* (the v1.9.3 .. v1.9.9 layout: without the USER save) */
         uint32_t i;
-        for (i = 0; i < NP; i++) ss.p[i] = ss.a[i] = ss.b[i] = PD[i].def;
-        ss.ver = 0x0D071300u + NP; ss.p[P_ENG] = 2; ss.p[P_E6] = 50; ss.a[P_ENG] = 2; ss.a[P_E6] = 100;
+        for (i = 0; i < NP_V193; i++) ss.p[i] = ss.a[i] = ss.b[i] = PD[i].def;
+        ss.ver = 0x0D071300u + NP_V193; ss.p[P_ENG] = 2; ss.p[P_E6] = 50; ss.a[P_ENG] = 2; ss.a[P_E6] = 100;
         settings_save(&ss, sizeof ss);
         session_load();
         near("old session: YM2612 CH3 50 % moves to 65", P[P_E6], 65, 0);
         near("old session: CH3 100 % stays 100", snapA[P_E6], 100, 0);
         near("old session: another engine untouched", snapB[P_E6], PD[P_E6].def, 0);
+    }
+    {                                           /* USER: a patch kept and back; FACTORY RESET: as installed */
+        uint32_t i, same = 1;
+        static int16_t keep[NP];
+        for (i = 0; i < NP; i++) P[i] = PD[i].def;
+        P[P_ENG] = 6; P[P_E1] = 2; P[P_RMIX] = 40; P[P_TUNE] = -7;
+        for (i = 0; i < NP; i++) keep[i] = P[i];
+        user_save(5);
+        for (i = 0; i < NP; i++) P[i] = PD[i].def;
+        user_scan();
+        near("USER 6: holds a 2A03 patch", usr_eng[5], 6, 0);
+        near("USER 1: empty", usr_eng[0], 255, 0);
+        user_load(5);
+        for (i = 0; i < NP; i++) if (i != P_USER && P[i] != keep[i]) same = 0;
+        near("USER 6: the patch back, every parameter", same, 1, 0);
+        locks[0] = 0xFFu; has_ab = 3; P[P_THEME] = 2; P[P_RMIX] = 77;
+        factory_reset();
+        for (same = 1, i = 0; i < NP; i++) if (P[i] != PD[i].def || snapA[i] != PD[i].def) same = 0;
+        near("FACTORY RESET: every parameter and A at its default", same, 1, 0);
+        near("FACTORY RESET: no locks, no A / B", (int32_t)(locks[0] | has_ab), 0, 0);
+        near("FACTORY RESET: the USER save stays", usr_eng[5], 6, 0);
+        near("a clean start: no reverb, no delay, no filter, no OTT", PD[P_RMIX].def + PD[P_DMIX].def + PD[P_RFMODE].def + PD[P_OSTYLE].def, 0, 0);
     }
     printf("bad=%d\n", bad);
     return bad != 0;
