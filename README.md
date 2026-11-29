@@ -94,7 +94,7 @@ escoges con qué se hace el sonido, luego el asset o el synth.
 | # | Página | Perillas A | Perillas B (C, D) |
 | --- | --- | --- | --- |
 | 01 | **ENGINE** | ENGINE y las tres primeras del motor | B: las otras cuatro del motor · C: PRINT, RATE, GRIT · D (los macros): MACRO, STEP, el valor, LENGTH (con ND07 solo A y los macros, como B) |
-| 02 | **ASSETS** | ASSET, VARY, HA KIND, OUT | B: PRESET (SEL: un NEW SFX de ese tipo con el motor) |
+| 02 | **ASSETS** | ASSET, VARY, HA KIND, OUT | B: PRESET (SEL: un NEW SFX de ese tipo con el motor) · C: USER (8 patches tuyos: SAVE guarda, SEL carga) |
 | 03 | OSC & SAMPLE | SOURCE, WAVE (15 ondas), SAMPLE, BLEND | B: TUNE, COLOR, STRETCH, REC · C: LOOP, L POS, L LEN, XFADE · D: VOICES, L PITCH, DETUNE, L LEVEL |
 | 04 | GRAIN ENGINE | POS, SIZE, DENS, SPRAY | REVERSE, GRAIN, FREEZE, RND PIT |
 | 05 | SAMPLE LAB | TOOL, AMOUNT | — |
@@ -217,6 +217,11 @@ antialias, como el hardware), su DAC y su filtro de salida. **PRINT** es la mezc
 nuevo con el motor que tengas. En 03 OSC & SAMPLE, las ondas CHIP del motor ND07 toman de COLOR el ancho del pulso
 (12.5, 25, 50, 75 %) y el reloj del ruido (de 75 % para arriba, el ruido corto).
 
+**02 ASSETS C (USER):** ocho lugares para tus patches. K1 escoge USER 1..8 (cada uno dice su motor o EMPTY); **SAVE**
+guarda ahí el patch completo y **SEL** lo carga y lo toca, como un asset: lo que tenga lock se queda y un UNDO lo
+regresa. Están en su propia memoria del flash: CLEAN ALL y FACTORY RESET no los borran, y una versión futura los sigue
+leyendo.
+
 ## Pantallas
 
 Cada página tiene un objeto propio en líneas de un pixel que se mueve con el sonido, las perillas y las notas, y que
@@ -260,10 +265,19 @@ el pie muestra los segundos trabajos uno tras otro, y al soltar no pasa nada.
 | **PRESETS** | slot de sample | asset anterior / siguiente: se carga y suena (desde cualquier página) |
 | **PLAY** | un C4 sostenido | **STOP ALL**: detiene BATCH, FIRE TEST, PHYSICS, el barrido RTPC y toda nota |
 | **REC** | ☢ HAPPY ACCIDENT (en la familia de HA KIND) | **UNDO** |
-| **SAVE** | guardar sesión (con A y B, y el sample grabado) | borrar todos los locks |
+| **SAVE** | guardar sesión (con A y B, y el sample grabado); en **02 ASSETS C**, guardar el patch en el USER elegido | borrar todos los locks |
 | **OCT− / OCT+** | octava | **RESET** / **RANDOMIZE** el módulo de la página (en ASSETS: un asset al azar). **OCT−** otra vez antes de 1 s: **CLEAN ALL**, todos los parámetros de todas las páginas a su valor de fábrica, con lock o sin él; el slot de sample, el tema, los locks y A / B se quedan, y un **UNDO** lo regresa todo |
 | Teclas **F3..G5** | tocar (sostener = nota sostenida, monofónico, última nota gana, glide legato) | |
-| **SEL (toque)** | la acción de la página: **01** A: cargar y tocar el asset, B y C: un chip al azar · **02** REC ARM / STOP · **03** NEW SFX: un sonido nuevo del PRESET con el motor · **05** aplicar la herramienta · **13** C: tocar una pasada · **15** A: semilla nueva, B: guardar A, luego B · **16** tocar el patrón · **17** BATCH (A, C) o FIRE TEST (B) / detener · las demás: aleatorizar el módulo (respeta locks) | |
+| **SEL (toque)** | la acción de la página: **01** A: cargar y tocar el asset, B y C: un chip al azar · **02** REC ARM / STOP · **03** NEW SFX: un sonido nuevo del PRESET con el motor · **05** aplicar la herramienta · **13** C: tocar una pasada · **15** A: semilla nueva, B: guardar A, luego B · **16** tocar el patrón · **17** BATCH (A, C) o FIRE TEST (B) / detener · **02 ASSETS C**: cargar el USER elegido · las demás: aleatorizar el módulo (respeta locks) | |
+
+**FACTORY RESET:** prende el FM-1 con **SEL** presionado (o presiónalo en los primeros 3 s) y sostenlo 2 s: dice
+HOLD SEL: FACTORY RESET y luego FACTORY RESET. Todo como recién instalado: cada parámetro a su valor de fábrica
+(también el tema, el slot y las páginas ocultas), sin locks, sin A / B ni gesto, en la página 01, y eso queda guardado
+como sesión. Los samples grabados y los USER se quedan (un slot vuelve a su sonido con **05 SAMPLE LAB → FACTORY**).
+Soltar SEL antes, o tocar otro botón, lo cancela.
+
+**Un inicio limpio:** desde la 1.9.9.2 los valores de fábrica no traen efectos: el filtro en BYPASS, el OTT en BYPASS,
+DLY MIX y REV MIX en 0. CLEAN ALL y FACTORY RESET dan un sonido seco; los assets ponen sus propios efectos.
 
 | Entrada | |
 | --- | --- |

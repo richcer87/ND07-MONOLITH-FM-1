@@ -439,6 +439,20 @@ static void draw_vis(void)
         s[0] = 0;
         if (asset_cur == 255u) cat(s, "SEL: LOAD AN ASSET");
         else { cat(s, E_ASSET[asset_cur]); cat(s, ed ? "  EDITED" : "  LOADED"); }
+        if (sub == 2u) {                        /* C: the eight USER saves; the one chosen; what each holds (its engine) */
+            sel = (uint32_t)P[P_USER] & 7u;
+            cv_text_fit(8, 0, 226, usr_eng[sel] == 255u ? "SAVE: KEEP THE PATCH HERE" : "SEL: LOAD   SAVE: REPLACE", th->acc, 0);
+            for (q = 0; q < 8u; q++) {
+                int32_t x = 4 + (int32_t)(q % 4u) * 58, y = 20 + (int32_t)(q / 4u) * 34, here = q == sel, full = usr_eng[q] != 255u, tw;
+                const char *w = full ? E_ENG[usr_eng[q]] : "EMPTY";
+                if (here) cv_rect(x, y, 56, 30, th->acc); else if (full) cv_frame(x, y, 56, 30, th->cyan); else cv_frame(x, y, 56, 30, C_DK);
+                tw = text_w(&FONT_A, E_USER[q]);
+                cv_text(x + (56 - tw) / 2, y + 4 - FONT_A_CAP, &FONT_A, E_USER[q], here ? RGB(0, 0, 0) : C_TXT);
+                tw = text_w(&FONT_A, w);
+                cv_text(x + (56 - tw) / 2, y + 17 - FONT_A_CAP, &FONT_A, w, here ? RGB(0, 0, 0) : full ? th->cyan : C_MUTE);
+            }
+            break;
+        }
         if (sub) {                              /* B: the seven kinds of NEW SFX, the one SEL makes; on which engine */
             sel = (uint32_t)P[P_CPRE] % 7u;
             s[0] = 0; cat(s, "SEL: NEW "); cat(s, E_CPRE[sel]);
@@ -917,7 +931,7 @@ static const char *sel_hint(void)               /* what a tap on SEL does on thi
     case PG_LAB: return "APPLY";
     case PG_PHY: return ph_on ? "STOP" : "PLAY";
     case PG_PAD: return g_rec ? "CANCEL" : "REC GEST";
-    case PG_ASSET: return sub ? "NEW SFX" : "LOAD";
+    case PG_ASSET: return sub == 2u ? "LOAD USER" : sub ? "NEW SFX" : "LOAD";
     default: return "RANDOMIZE";
     }
 }
