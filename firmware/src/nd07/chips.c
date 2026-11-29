@@ -15,7 +15,11 @@
  *   SCSP     the sample (16-bit PCM) phase-modulated by any wave (FM SRC), the pitch LFO and the level LFO; DSP:
  *            one of its programs (chorus, flanger, multitap, under water)
  *   DMG      two pulses (DUTY: D), the 32-step 4-bit wave, the LFSR noise (NOISE: D), the volume envelope at 64 Hz,
- *            ZOMBIE: the volume poked up and wrapping; through the output capacitor */
+ *            ZOMBIE: the volume poked up and wrapping; through the output capacitor
+ *   2A03     two pulses, the 32-step triangle, the 15-bit noise, DECAY at 240 Hz, SWEEP; the NES's nonlinear mixer
+ *            and its output filters (or the Famicom's)
+ * YM2149, DMG and 2A03 also play a chord: the other keys held, a channel each (chd_take). docs/CHIPS.md: what each
+ * chip does that makes its sound, and the sources */
 static const uint8_t DMG_W[8][32] = {
     {15, 15, 14, 14, 13, 13, 12, 12, 11, 11, 10, 10, 9, 9, 8, 8, 7, 7, 6, 6, 5, 5, 4, 4, 3, 3, 2, 2, 1, 1, 0, 0},
     {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0},

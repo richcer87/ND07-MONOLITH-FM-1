@@ -109,7 +109,9 @@ static void eng_random(int noisy)               /* the engine's seven at random 
     for (k = 0; k < 7u; k++) set_unlocked(P_E1 + k, rnd_range(0, EPD[g][k].hi));
     switch (g) {
     case 1: set_unlocked(P_E1, noisy ? 1 : rnd_range(0, 99) < 60 ? 0 : rnd_range(2, 4)); set_unlocked(P_E7, 0); break;
-    case 2: if (P[P_E1] == 8) set_unlocked(P_E1, rnd_range(0, 7)); set_unlocked(P_E2, noisy ? 7 : rnd_range(0, 5)); break;
+    case 2: if (P[P_E1] == 8) set_unlocked(P_E1, rnd_range(0, 7)); set_unlocked(P_E2, noisy ? 7 : rnd_range(0, 5));
+            k = (uint32_t)rnd_range(0, 99); set_unlocked(P_E6, k < 50u ? 0 : k < 80u ? rnd_range(4, 30) : rnd_range(31, 100)); break;   /* (half
+                                                   plain, some DETUNE, a few CH3) */
     case 3: set_unlocked(P_E4, rnd_range(0, 60)); set_unlocked(P_E6, rnd_range(0, 70)); break;
     case 4: set_unlocked(P_E5, rnd_range(0, 30)); set_unlocked(P_E6, rnd_range(0, 40)); break;
     case 5: set_unlocked(P_E1, noisy ? 0 : rnd_range(1, 4)); set_unlocked(P_E5, noisy ? rnd_range(1, 2) : rnd_range(0, 99) < 70 ? 0 : rnd_range(1, 2));
