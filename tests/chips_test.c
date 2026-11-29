@@ -87,6 +87,17 @@ int main(void)
     near("driver frames: YM2149 50 Hz (samples)", CHIP_FR[1], 882, 0);
     near("driver frames: DMG 59.73 Hz (samples)", CHIP_FR[5], 738, 0);
     near("driver frames: 2A03 60.10 Hz (samples)", CHIP_FR[6], 734, 0);
+    {                                           /* a v1.9.3 .. v1.9.9 session with CH3 at 50 %: loaded, it is DT / CH3 65 (CH3 50 %) */
+        static session_t ss;
+        uint32_t i;
+        for (i = 0; i < NP; i++) ss.p[i] = ss.a[i] = ss.b[i] = PD[i].def;
+        ss.ver = 0x0D071300u + NP; ss.p[P_ENG] = 2; ss.p[P_E6] = 50; ss.a[P_ENG] = 2; ss.a[P_E6] = 100;
+        settings_save(&ss, sizeof ss);
+        session_load();
+        near("old session: YM2612 CH3 50 % moves to 65", P[P_E6], 65, 0);
+        near("old session: CH3 100 % stays 100", snapA[P_E6], 100, 0);
+        near("old session: another engine untouched", snapB[P_E6], PD[P_E6].def, 0);
+    }
     printf("bad=%d\n", bad);
     return bad != 0;
 }

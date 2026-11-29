@@ -6,8 +6,8 @@ typedef struct { uint32_t ver; int16_t p[NP]; uint32_t lk[NLOCKW]; int16_t a[NP]
 _Static_assert(NP <= NLOCKW * 32, "the locks: a bit a parameter");
 _Static_assert(sizeof(session_t) <= SECTOR_MAX, "the session must fit the settings sector");
 _Static_assert(NPAGE <= 24, "a page's change flag (1 << PMOD) must stay below KG_NOTE");
-#define SESSION_VER (0x0D071300u + NP)       /* (v1.9.3: the macros; before, NP_V19: v1.9 0x0D0712.., v1.8 0x0D0711.., v1.6 /
-                                                   v1.7 0x0D0710..) */
+#define SESSION_VER (0x0D071400u + NP)       /* (v1.9.9.1: the YM2612's DT / CH3; v1.9.3 0x0D0713..: the macros; before,
+                                                   NP_V19: v1.9 0x0D0712.., v1.8 0x0D0711.., v1.6 / v1.7 0x0D0710..) */
 _Static_assert(sizeof(session_t) <= SECTOR_MAX, "the session: one settings sector");
 _Static_assert(P_MT0 + 15 == NP - 1, "a new parameter goes last, and session_load learns the old layout");
 static void session_save(void)
@@ -36,12 +36,14 @@ static void session_load(void)
 {
     static union { session_t n; session_v11_t o; session_v13_t m; session_v15_t f; session_v19_t g; } u;   /* (static: 2.5 KB off the stack) */
     uint32_t i, np = NP;
-    int v17 = 0, v18 = 0;
+    int v17 = 0, v18 = 0, v199 = 1;            /* (v199: a session before the YM2612's DT / CH3) */
     const int16_t *pp, *pa, *pb;
     const uint32_t *lk;
     const uint8_t *tail;
     for (i = 0; i < NP; i++) P[i] = PD[i].def;
-    if (!settings_load(&u.n, sizeof u.n) && u.n.ver == SESSION_VER) { pp = u.n.p; pa = u.n.a; pb = u.n.b; lk = u.n.lk; tail = &u.n.ab; }
+    if (!settings_load(&u.n, sizeof u.n) && (u.n.ver == SESSION_VER || u.n.ver == 0x0D071300u + NP)) {
+        pp = u.n.p; pa = u.n.a; pb = u.n.b; lk = u.n.lk; tail = &u.n.ab; v199 = u.n.ver != SESSION_VER;
+    }
     else if (!settings_load(&u.g, sizeof u.g) && (u.g.ver == 0x0D071200u + NP_V19 || u.g.ver == 0x0D071100u + NP_V19 || u.g.ver == 0x0D071000u + NP_V19)) {
         np = NP_V19; pp = u.g.p; pa = u.g.a; pb = u.g.b; lk = u.g.lk; tail = &u.g.ab;
         v17 = u.g.ver == 0x0D071000u + NP_V19; v18 = u.g.ver != 0x0D071200u + NP_V19;
@@ -70,6 +72,11 @@ static void session_load(void)
                                                    now only if a chip was chosen) */
         volatile int16_t *q[3] = {P, snapA, snapB};
         for (i = 0; i < 3u; i++) if (!q[i][P_EMU]) q[i][P_EMIX] = 0;
+    }
+    if (v199) {                                 /* (before v1.9.9.1 the YM2612's E6 was CH3 alone, 0 .. 100 %: it moves to
+                                                   31 .. 100, the same pitches) */
+        volatile int16_t *q[3] = {P, snapA, snapB};
+        for (i = 0; i < 3u; i++) if (q[i][P_ENG] == 2 && q[i][P_E6] > 0) q[i][P_E6] = (int16_t)(30 + (q[i][P_E6] * 7 + 9) / 10);
     }
     if (np < NP) { drv_macros(P); drv_macros(snapA); drv_macros(snapB); }   /* (before v1.9.3: ARP and STEPS as macros) */
     has_ab = tail[0] & 3u; morph_on = has_ab == 3u && tail[1];   /* ab, mon, gn, gx[], gy[]: the same in both */
