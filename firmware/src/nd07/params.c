@@ -223,7 +223,7 @@ static const eparam_t EPD[NENG][7] = {
     {{"MIXER", 4, 0, EF_EN, EN_YMIX}, {"NOISE", 31, 4, EF_NP, 0}, {"CHORD", 7, 0, EF_EN, EN_YCHD}, {"ENV", 8, 0, EF_EN, EN_YENV},
      {"E RATE", 100, 40, EF_YRATE, 0}, {"SID", 100, 0, EF_PCT, 0}, {"DIGI", 100, 0, EF_PCT, 0}},
     {{"ALGO", 8, 4, EF_EN, EN_ALG}, {"FDBK", 7, 3, EF_NUM, 0}, {"RATIO", 7, 1, EF_EN, EN_RAT}, {"MOD LVL", 100, 45, EF_PCT, 0},
-     {"MOD DEC", 100, 40, EF_DEC, 0}, {"CH3", 100, 0, EF_CH3, 0}, {"SSG-EG", 8, 0, EF_EN, EN_SSG}},
+     {"MOD DEC", 100, 40, EF_DEC, 0}, {"DT / CH3", 100, 0, EF_CH3, 0}, {"SSG-EG", 8, 0, EF_EN, EN_SSG}},
     {{"SRC RATE", 4, 1, EF_EN, EN_SRC}, {"BRR", 3, 1, EF_EN, EN_BRR}, {"PMON", 100, 0, EF_PCT, 0}, {"ECHO", 100, 30, EF_PCT, 0},
      {"E TIME", 15, 6, EF_MS16, 0}, {"E FDBK", 95, 40, EF_PCT, 0}, {"FIR", 4, 2, EF_EN, EN_FIR}},
     {{"FM SRC", 5, 1, EF_EN, EN_FMS}, {"DEPTH", 100, 20, EF_PCT, 0}, {"RATIO", 7, 1, EF_EN, EN_FMR}, {"LFO RATE", 100, 45, EF_LHZ, 0},

@@ -146,7 +146,7 @@ static void fmt_param(uint32_t p, int32_t v, char *s)
         case EF_DEC: if (!v) cat(s, "HOLD"); else fmt_ms(s, (3000u * exp2_q16(-v * 2099 / 100)) >> 16); break;
         case EF_MS16: fmt_num(s, v * 16, 0); cat(s, "ms"); break;
         case EF_LHZ: fmt_chz(s, SCSP_LFOF[(v * 31 + 50) / 100]); break;
-        case EF_CH3: if (!v) cat(s, "OFF"); else { fmt_num(s, v, 0); cat(s, "%"); } break;
+        case EF_CH3: if (!v) cat(s, "OFF"); else if (v <= 30) { fmt_num(s, v, 0); cat(s, "DT"); } else { fmt_num(s, (v - 30) * 10 / 7, 0); cat(s, "%"); } break;   /* (1..30 the DETUNE, then CH3 %) */
         default: if (!ep->hi) cat(s, "-"); else fmt_num(s, v, 0);
         }
         break;

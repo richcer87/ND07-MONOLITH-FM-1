@@ -1,5 +1,16 @@
 # ND-07 // MONOLITH · FM-1 · historial de cambios
 
+## v1.9.9.1: DETUNE en el YM2612
+
+- **DT / CH3** (YM2612, B): de 1 a 30 es el **DETUNE**, cada operador unos cents fuera (hasta +12 / −8 / +4 cents a 30):
+  el coro de los metales y las cuerdas FM. Arriba de 30 es CH3 como antes (cada operador con su propio pitch). La
+  perilla dice "9 DT" o "45 %".
+- Las sesiones guardadas antes pasan CH3 al nuevo tramo y suenan igual (prueba en `tests/chips_test.c`).
+- RANDOM en el YM2612: la mitad sin DT / CH3, un tercio con DETUNE, el resto con CH3.
+- Un acorde de 3 notas en el YM2149 cuesta ~90 instrucciones más por muestra que una nota (medido con callgrind).
+- Las versiones ahora pueden ser X.Y.Z.W (`tools/build.py --release 1.9.9.1`).
+- Limpieza: los comentarios de `nd07.c` y `chips.c` nombran el 2A03, los acordes y el ritmo del driver por máquina.
+
 ## v1.9.9: los chips, revisados contra sus fuentes
 
 Revisión de cada chip contra las mediciones del hardware y los emuladores más precisos (MAME, Genesis Plus GX,

@@ -390,7 +390,16 @@ static void eng_coef(void)                      /* 01 ENGINE: the seven knobs, a
         break;
     case 2:                                     /* YM2612 */
         K.o_alg = (uint8_t)e[0]; K.o_fb = (uint8_t)e[1];
-        for (k = 0; k < 4; k++) K.o_mul[k] = (uint32_t)(((uint64_t)RAT2[e[2]][k] * 32768u * exp2_q16(e[5] * IRR[k] / 100)) >> 16);
+        for (k = 0; k < 4; k++) {               /* DT / CH3: 1..30 the DETUNE (each operator a few cents off: the chorus of the
+                                                   FM brass and strings, up to +12 / -8 / +4 cents); 31..100 CH3 (each its own
+                                                   pitch, 0 .. 100 % of IRR) */
+            static const int8_t DTP[4] = {0, 3, -2, 1};
+            int32_t v = e[5];
+            uint32_t m = (uint32_t)RAT2[e[2]][k] * 32768u;
+            if (v > 30) m = (uint32_t)(((uint64_t)m * exp2_q16((v - 30) * 10 / 7 * IRR[k] / 100)) >> 16);
+            else if (v) m = (uint32_t)(((uint64_t)m * (uint32_t)(65536 + DTP[k] * v * 76 / 15)) >> 16);   /* (1 cent: 37.8 / 65536) */
+            K.o_mul[k] = m;
+        }
         K.o_tl = e[3] ? clampi((ilog2_q8(100u) - ilog2_q8((uint32_t)e[3])) * 1027 >> 15, 0, 127) << 3 : 1016;   /* MOD LVL as
                                                    the modulators' TOTAL LEVEL: 0.75 dB steps */
         ms = (3000u * exp2_q16(-e[4] * 2099 / 100)) >> 16;   /* MOD DEC: 3 s .. 10 ms, as the DECAY rate (2 R + KS) */

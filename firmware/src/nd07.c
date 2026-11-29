@@ -4,8 +4,9 @@
  *
  * 19 pages, in the order of the work; the eight buttons each hold one step of it:
  *   HOME  01 ENGINE           what makes the voice: ND07 (02's oscillators and samples) or a console's chip, YM2149,
- *                             YM2612, SPC700, SCSP, DMG (A, B: its own knobs); C: PRINT, the whole result through a
- *                             chip's DAC; D: the 60 Hz driver, SWEEP, ARP, 16-step volume
+ *                             YM2612, SPC700, SCSP, DMG, 2A03 (A, B: its own knobs; held keys: a chord, a key a
+ *                             channel); C: PRINT, the whole result through a chip's DAC; D: the driver's macros at
+ *                             the machine's own frame (VOL, PITCH, TIMBRE, SWEEP)
  *         02 ASSETS           19 starting points (EXPLODE ... SYNTH): a whole patch on the engine, loaded and played;
  *                             B: a NEW SFX of a kind (COIN, JUMP, LASER ...) for the engine
  *         03 OSC & SAMPLE     15 waves (PolyBLEP, CHIP voices, SHEPARD) and 8 sample slots; OSC, SAMPLE or a blend;
