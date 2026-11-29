@@ -304,12 +304,26 @@ static int32_t eng_opn(uint32_t inc, uint32_t step)
     int32_t tl = K.m_len[2] && V.c_tim ? (4 - V.c_tim) * 32 : 0;   /* TIMBRE: the modulators' level, 3 dB a step */
     if (a == 8u) out = (eng_smp(&EN.pos, step, 0) >> 8) * 2;   /* DAC PCM: channel 6, 8 bits, as 9 */
     else {
-        if (inc != EN.qin) {                    /* a new note: the nearest its F-NUMBER (11 bits) and BLOCK can play */
-            uint32_t f = (uint32_t)(((uint64_t)inc * OPN_Q20) >> 32), s = 0;
-            EN.qin = inc;
+        if (inc != EN.qin || EN.qdtv != K.o_dtv) {   /* a new note: the nearest its F-NUMBER (11 bits) and BLOCK can play; each
+                                                   operator's DETUNE from the chip's DT1 table at its key code */
+            static const uint8_t DT1[4][32] = {   /* (in the chip's 20-bit phase steps; YM2612 / YM2151, MAME's fm.c) */
+                {0},
+                {0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 3, 3, 3, 4, 4, 4, 5, 5, 6, 6, 7, 8, 8, 8, 8},
+                {1, 1, 1, 1, 2, 2, 2, 2, 2, 3, 3, 3, 4, 4, 4, 5, 5, 6, 6, 7, 8, 8, 9, 10, 11, 12, 13, 14, 16, 16, 16, 16},
+                {2, 2, 2, 2, 2, 3, 3, 3, 4, 4, 4, 5, 5, 6, 6, 7, 8, 8, 9, 10, 11, 12, 13, 14, 16, 17, 19, 20, 22, 22, 22, 22}};
+            static const uint8_t FK[16] = {0, 0, 0, 0, 0, 0, 0, 1, 2, 3, 3, 3, 3, 3, 3, 3};   /* (F-NUMBER's top bits to the key code's) */
+            static const int8_t DTS[4] = {0, 2, -2, 1};   /* (each operator's DT, in halves: 0, +DT, -DT, +DT / 2) */
+            uint32_t f = (uint32_t)(((uint64_t)inc * OPN_Q20) >> 32), s = 0, b = 0, kc, d, fd, fr;
+            EN.qin = inc; EN.qdtv = K.o_dtv;
             while ((f >> s) > 2047u) s++;
             f = (f + (s ? 1u << (s - 1u) : 0u)) >> s << s;
-            EN.qout[0] = (uint32_t)(((uint64_t)f * OPN_QB) >> 16);
+            while (b < 7u && (f << 1 >> b) > 1234u) b++;   /* (the BLOCK and F-NUMBER a driver writes: 617 .. 1234) */
+            kc = b * 4u + FK[((f << 1 >> b) >> 7) & 15u];
+            fd = K.o_dtv * 3u / 30u; fr = K.o_dtv * 3u % 30u;   /* (DT 10, 20, 30: the chip's DT1 1, 2, 3; between, between) */
+            d = K.o_dtv ? (DT1[fd][kc] * (30u - fr) + (fd < 3u ? DT1[fd + 1u][kc] : 0u) * fr) : 0u;   /* (x 30) */
+            for (k = 0; k < 4; k++)                 /* (no DETUNE: the step as ever; with it, in 60ths, no 64-bit division) */
+                EN.qout[k] = !d ? (uint32_t)(((uint64_t)f * OPN_QB) >> 16)
+                                : (uint32_t)(((uint64_t)(uint32_t)((int32_t)f * 60 + DTS[k] * (int32_t)d) * (OPN_QB / 60u)) >> 16);
         }
         if ((EN.egacc += OPN_EGINC) < OPN_EGINC) {   /* the envelope's clock: the modulators' DECAY (D1R), or SSG-EG */
             uint32_t r = K.o_dr, c = ++EN.egcnt, d = 0;
@@ -335,7 +349,7 @@ static int32_t eng_opn(uint32_t inc, uint32_t step)
         }
         if (K.o_ssg) { o = EN.sph; EN.sph += K.o_sinc; if (EN.sph < o) EN.ecy++; }
         fb = K.o_fb ? (EN.o1 + EN.o2) >> (10 - K.o_fb) : 0;   /* (FEEDBACK 7: 4 pi, as the chip's) */
-#define OP(k, mod) opn_op(EN.ph[k] += (uint32_t)(((uint64_t)EN.qout[0] * K.o_mul[k]) >> 16), (mod), \
+#define OP(k, mod) opn_op(EN.ph[k] += (uint32_t)(((uint64_t)EN.qout[k] * K.o_mul[k]) >> 16), (mod), \
                           OPN_CAR[a] >> (k) & 1u ? EN.catt : clampi(EN.men[k] + K.o_tl + tl, 0, 1023))
         y1 = OP(0, fb);
         switch (a) {                            /* (a modulator's 14 bits, halved, turns the phase: up to 4 turns) */

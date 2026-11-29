@@ -208,7 +208,7 @@ static struct {
     int32_t d_vol, d_nvol, d_edir, y_sid, y_digi, y_g, o_tl, o_ctl, s_pm, s_ev, s_fb, sc_fmd, sc_pl, sc_al;
     uint32_t n_pw, n_p2mul, d_pw, d_eper, d_zper, d_p2mul;
     int32_t n_sw;
-    uint32_t y_einc, y_bmul, y_mul[3], o_mul[4], o_sinc, s_d, s_rinv, s_ed, sc_linc, sc_fmr, sc_dinc;
+    uint32_t y_einc, y_bmul, y_mul[3], o_mul[4], o_sinc, o_dtv, s_d, s_rinv, s_ed, sc_linc, sc_fmr, sc_dinc;
 } K;
 static volatile int32_t v_note = 60, v_gate, v_vel = 25800;
 static volatile uint32_t v_seq, v_pseq;
@@ -320,7 +320,7 @@ static uint8_t eva_big[NP];                     /* (the knob row: a knob's value
 static struct {
     uint32_t ph[4], nacc, lfsr, eph, ecy, sph, mph, lph, dph, pos, mpos, dacc, w, sw, bi;   /* (w: the echo's line, sw: the DSP's) */
     int32_t vol[3], ecnt, zcnt, o1, o2, men[4], bin[16], bout[16], bprev, bprev2, bh[4], fir[8], hp_x, hp_y, lp, lv[4];
-    uint32_t qin, qout[4], qn, egacc, egcnt, tk;   /* the chip's own pitch grid: the note it was given, what it plays */
+    uint32_t qin, qout[4], qn, egacc, egcnt, tk, qdtv;   /* the chip's own pitch grid: the note it was given, what it plays */
     int32_t held, sz[4], catt;                  /* (the S-DSP: its last 32 kHz sample, its output filter; the YM2612's
                                                    carriers: the envelope as their attenuation) */
     uint32_t csig, cmul[3];                     /* the chord it plays (chd_sig when it was read): each channel's ratio, Q16 */
@@ -390,14 +390,11 @@ static void eng_coef(void)                      /* 01 ENGINE: the seven knobs, a
         break;
     case 2:                                     /* YM2612 */
         K.o_alg = (uint8_t)e[0]; K.o_fb = (uint8_t)e[1];
-        for (k = 0; k < 4; k++) {               /* DT / CH3: 1..30 the DETUNE (each operator a few cents off: the chorus of the
-                                                   FM brass and strings, up to +12 / -8 / +4 cents); 31..100 CH3 (each its own
-                                                   pitch, 0 .. 100 % of IRR) */
-            static const int8_t DTP[4] = {0, 3, -2, 1};
-            int32_t v = e[5];
+        K.o_dtv = e[5] <= 30 ? (uint32_t)e[5] : 0u;   /* DT / CH3: 1..30 the DETUNE (the chip's DT1 table, eng_opn); 31..100
+                                                   CH3 (each operator its own pitch, 0 .. 100 % of IRR) */
+        for (k = 0; k < 4; k++) {
             uint32_t m = (uint32_t)RAT2[e[2]][k] * 32768u;
-            if (v > 30) m = (uint32_t)(((uint64_t)m * exp2_q16((v - 30) * 10 / 7 * IRR[k] / 100)) >> 16);
-            else if (v) m = (uint32_t)(((uint64_t)m * (uint32_t)(65536 + DTP[k] * v * 76 / 15)) >> 16);   /* (1 cent: 37.8 / 65536) */
+            if (e[5] > 30) m = (uint32_t)(((uint64_t)m * exp2_q16((e[5] - 30) * 10 / 7 * IRR[k] / 100)) >> 16);
             K.o_mul[k] = m;
         }
         K.o_tl = e[3] ? clampi((ilog2_q8(100u) - ilog2_q8((uint32_t)e[3])) * 1027 >> 15, 0, 127) << 3 : 1016;   /* MOD LVL as

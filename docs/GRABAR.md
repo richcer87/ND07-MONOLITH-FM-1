@@ -1,5 +1,9 @@
 # Grabar pruebas del FM-1
 
+> **Desde la 1.9.9.2 los valores de fábrica no traen efectos** (filtro, OTT, delay y reverb en 0): CLEAN ALL deja el
+> sonido seco. Una toma de referencia hecha con una versión anterior no se compara con una nueva; graba las dos con la
+> misma versión.
+
 Sirve para comparar el FM-1 con el simulador y con los chips de verdad (o sus emuladores). Lo mide `tools/compare.py`,
 que encuentra las notas solo: no hace falta tocar a tiempo, solo las mismas notas en el mismo orden.
 
