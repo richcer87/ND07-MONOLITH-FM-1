@@ -1,5 +1,19 @@
 # ND-07 // MONOLITH · FM-1 · historial de cambios
 
+## v1.9.9: los chips, revisados contra sus fuentes
+
+Revisión de cada chip contra las mediciones del hardware y los emuladores más precisos (MAME, Genesis Plus GX,
+Nuked-OPN2, snes_spc, gbdev, nesdev). Lo que se encontró, chip por chip y con fuentes, está en `docs/CHIPS.md`.
+
+- **YM2612:** el *ladder* del YM2612 discreto como se midió: +4 pasos de 9 bits de 0 para arriba y −3 abajo (antes un
+  solo paso). Las notas quietas y las colas suenan más ásperas, como en la consola. También en PRINT YM2612.
+- **YM2612:** el pasa-bajos del modelo 1 sube a ~6.1 kHz (antes ~3.9 kHz, el de placas posteriores): más brillo.
+- **Macros del driver al ritmo de cada máquina:** YM2149 a 50 Hz (el VBL del Atari ST), DMG a 59.73 Hz, 2A03 a 60.10
+  Hz; los demás siguen a 60. Los arpegios del YM suenan como en el ST.
+- **2A03:** el sweep del pulso 1 baja en complemento a uno (−c − 1), como el chip.
+- Ya estaban bien y se verificaron: el LFSR y la mezcla del YM2149, la tabla gaussiana, el BRR y el eco del S-DSP, el
+  capacitor de salida y el ruido del DMG, la mezcla no lineal y los filtros del 2A03.
+
 ## v1.9.8: acordes en los chips
 
 - **YM2149, DMG y 2A03 tocan acordes:** cada tecla sostenida toma un canal del chip, como en un tracker. La más nueva es

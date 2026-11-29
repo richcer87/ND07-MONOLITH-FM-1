@@ -175,8 +175,9 @@ static int32_t eng_nes(uint32_t inc)           /* the NES's 2A03: two pulses, th
         EN.ecnt = 0; EN.zcnt++;
         if (K.n_dec && !(EN.zcnt % (uint32_t)(K.n_dec + 1))) for (k = 0; k < 3; k++) if (EN.vol[k]) EN.vol[k]--;
         if (K.n_sw && !(EN.zcnt & 1u) && EN.mpos >= 9u && EN.mpos <= 2048u) {   /* the sweep unit: the period +- itself >> s */
-            uint32_t ch = EN.mpos >> (8 - absi(K.n_sw));
-            EN.mpos = K.n_sw > 0 ? EN.mpos - ch : EN.mpos + ch;
+            uint32_t ch = EN.mpos >> (8 - absi(K.n_sw));   /* (down: pulse 1's ones' complement, - ch - 1; a target past
+                                                   $7FF mutes the channel, nesdev) */
+            EN.mpos = K.n_sw > 0 ? EN.mpos - ch - 1u : EN.mpos + ch;
             EN.qout[0] = EN.mpos >= 9u && EN.mpos <= 2048u ? NES_P16 / EN.mpos << 4 : 0u;
         }
     }
@@ -347,8 +348,11 @@ static int32_t eng_opn(uint32_t inc, uint32_t step)
         EN.o2 = EN.o1; EN.o1 = y1;
         for (k = 0; k < 4; k++) EN.lv[k] = (1023 - EN.men[k]) * 32;
     }
-    out = clampi(out, -256, 255);               /* the channel's 9 bits; the DAC's ladder: no step between -1 and +1 */
-    out = (out + (out >= 0)) * 128;
+    out = clampi(out, -256, 255);               /* the channel's 9 bits into the discrete YM2612's DAC: +4 steps when 0 or
+                                                   up, -3 when below (Genesis Plus GX's measured "ladder"): a gap of 7 at
+                                                   the zero crossing, the grit of quiet notes and fades. Centred (+-3.5:
+                                                   the console's output capacitor takes the half step of DC) */
+    out = (out * 2 + (out >= 0 ? 7 : -7)) * 63;
     return EN.lp += (int32_t)(((int64_t)(out - EN.lp) * MD_LP) >> 15);   /* the Mega Drive's own low-pass after it (model 1) */
 }
 /* The S-DSP's own arithmetic (from snes_spc 0.9.0, SPC_DSP.cpp, (C) 2007 Shay Green, LGPL-2.1-or-later: the table and

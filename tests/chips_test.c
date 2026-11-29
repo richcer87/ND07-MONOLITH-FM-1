@@ -61,13 +61,13 @@ int main(void)
         int32_t z[4] = {0, 0, 0, 0}, lp = 0, n;
         double pk = 0, pm = 0;
         for (n = 0; n < 4410; n++) {
-            int32_t x16 = (int32_t)(10000.0 * sin(2 * M_PI * 16000.0 * n / 44100.0)), x4 = (int32_t)(10000.0 * sin(2 * M_PI * 3902.0 * n / 44100.0));
+            int32_t x16 = (int32_t)(10000.0 * sin(2 * M_PI * 16000.0 * n / 44100.0)), x4 = (int32_t)(10000.0 * sin(2 * M_PI * 6100.0 * n / 44100.0));
             int32_t y16 = snes_lp(z, x16);
             lp += (int32_t)(((int64_t)(x4 - lp) * MD_LP) >> 15);
             if (n > 2000) { if (absi(y16) > pk) pk = absi(y16); if (absi(lp) > pm) pm = absi(lp); }
         }
         near("SNES output filter at 16 kHz (dB)", 20 * log10(pk / 10000.0), -3.0, 0.6);
-        near("Mega Drive model 1 low-pass at 3.9 kHz (dB)", 20 * log10(pm / 10000.0), -3.0, 0.8);
+        near("Mega Drive model 1 low-pass at 6.1 kHz (dB)", 20 * log10(pm / 10000.0), -3.0, 0.8);
     }
     near("YM2612 envelope: full amplitude, attenuation", opn_att(32767), 0, 0);
     near("YM2612 envelope: half amplitude, attenuation", opn_att(16384), 64, 0);
@@ -84,6 +84,9 @@ int main(void)
     }
     near("2A03 C4: its period (1789773 / 16 / 428)", grid_div(NES_P16, inc_of(261.63), 2048u), 428, 0);
     near("2A03 C4: what it plays (Hz)", hz(NES_P16 / 428u << 4), 1789772.5 / 16 / 428, 0.05);
+    near("driver frames: YM2149 50 Hz (samples)", CHIP_FR[1], 882, 0);
+    near("driver frames: DMG 59.73 Hz (samples)", CHIP_FR[5], 738, 0);
+    near("driver frames: 2A03 60.10 Hz (samples)", CHIP_FR[6], 734, 0);
     printf("bad=%d\n", bad);
     return bad != 0;
 }
