@@ -156,8 +156,8 @@ nota cae en la rejilla de periodos de su canal, así que el acorde desafina como
   derecho. Por eso el triángulo baja cuando el ruido sube, como en *Super Mario Bros.*
 - **YM2612:** cada operador con las dos ROMs del chip (el seno en logaritmo y la exponencial, como en el *die*), la
   atenuación en pasos de 0.094 dB, el TOTAL LEVEL en pasos de 0.75 dB, el DECAY con la tabla de tasas del chip, la
-  nota en su F-NUMBER de 11 bits, el feedback de 4π y el DAC de 9 bits con su *ladder*: no hay escalón entre −1 y +1
-  (la distorsión a volumen bajo).
+  nota en su F-NUMBER de 11 bits, el feedback de 4π y el DAC de 9 bits con su *ladder*: +4 pasos de 0 para arriba y −3
+  abajo, un hueco de 7 en el cruce por cero (la distorsión a volumen bajo; medido en Genesis Plus GX).
 - **SPC700:** la tabla gaussiana de 512 entradas leída del SNES y los cuatro filtros del decodificador BRR, bit a bit
   (de snes_spc, LGPL); el codificador prueba los cuatro en cada bloque y se queda con el que regresa más cerca.
 - **SCSP:** el LFO en sus 32 velocidades (0.17–172 Hz) y PLFO / ALFO en sus 8 profundidades.
@@ -171,8 +171,8 @@ nota cae en la rejilla de periodos de su canal, así que el acorde desafina como
   fpgaarcade. Por eso las notas juntas se aprietan y los *digi-drums* del ST distorsionan como en el ST.
 - **YM2612:** la envolvente de la nota va dentro del chip, como atenuación de los portadores (en pasos de 0.094 dB),
   en lugar de un VCA después. Una nota que se apaga cruza el DAC de 9 bits y su *ladder* como en la consola, con su
-  aspereza a volumen bajo. Después, el pasa-bajos del Mega Drive modelo 1 (~3.9 kHz), el de las placas con YM2612
-  discreto.
+  aspereza a volumen bajo. Después, el pasa-bajos del Mega Drive modelo 1 (un polo, ~6.1 kHz: el que se midió en
+  un modelo 1 japonés VA1; las placas posteriores son más oscuras).
 - **SPC700:** el S-DSP corre a sus 32 kHz: cada muestra se calcula a 32 kHz y se sostiene, el eco gira a 32 kHz con
   su FIR en el orden del hardware (FIR 0 a la más vieja), siete tomas que dan la vuelta a 16 bits y la última
   recortada, y la salida pasa por el filtro del SNES después del DAC (dos polos a 16 kHz).
@@ -196,7 +196,7 @@ antialias, como el hardware), su DAC y su filtro de salida. **PRINT** es la mezc
 | DAC | Consolas | Qué emula | GRIT |
 | --- | --- | --- | --- |
 | **YM2149** | Atari ST, MSX | El registro de volumen usado como DAC (los *digi-drums* del ST), con los niveles medidos | 32 pasos de la envolvente → 16 del registro de volumen |
-| **YM2612** | Mega Drive / Genesis | El canal DAC de 8 bits por el DAC de 9 bits con su *ladder*, y el filtro de salida del modelo 1 (~6.4 kHz) | 9 → 6 bits |
+| **YM2612** | Mega Drive / Genesis | El canal DAC de 8 bits por el DAC de 9 bits con su *ladder*, y el filtro de salida del modelo 1 (~6.1 kHz) | 9 → 6 bits |
 | **S-DSP** | Super NES | BRR (los cuatro filtros, el mejor por bloque) y la interpolación gaussiana con su tabla | BRR más grueso |
 | **SCSP** | Saturn | PCM lineal con interpolación lineal | 16 → 8 bits |
 | **DMG** | Game Boy | El canal de onda: samples de 4 bits, el volumen 100 / 50 / 25 % y el capacitor de salida (pasa-altos) | 16 → 8 → 4 niveles |
@@ -204,7 +204,8 @@ antialias, como el hardware), su DAC y su filtro de salida. **PRINT** es la mezc
 
 - **RATE:** la frecuencia del chip, en el rango que usaban sus juegos (YM2149 4–22 kHz, YM2612 4–26 kHz, S-DSP 8–32
   kHz, SCSP 11–44 kHz, DMG 2–16 kHz, DMC 4.2–33.1 kHz: sus 16 velocidades NTSC). Bajo = más aliasing, más época.
-- **D: los macros del driver de 60 Hz**, cuadro por cuadro, como los hacían los drivers de los juegos (y como los
+- **D: los macros del driver**, cuadro por cuadro al ritmo de la máquina (YM2149: los 50 Hz del Atari ST; DMG: 59.73
+  Hz; 2A03: 60.10 Hz; los demás: 60), como los hacían los drivers de los juegos (y como los
   editan Furnace o FamiTracker). Tres macros de 16 pasos: **VOL** (0–15, por la envolvente: los 16 niveles de los
   chips), **PITCH** (±12 semitonos: los arpegios) y **TIMBRE** (lo de cada motor: el duty o el ruido del DMG y de las
   ondas CHIP, el MIXER del YM2149, el nivel de los moduladores del YM2612 en pasos de 3 dB); más **SWEEP**.

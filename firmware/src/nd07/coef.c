@@ -337,8 +337,9 @@ static const uint16_t YM_G16[32] = {155, 217, 304, 426, 498, 583, 659, 746, 867,
                                     3359, 3907, 4544, 5500, 6658, 7832, 9211, 11453, 14248, 17297, 20997, 27682, 36530, 48193, 63745};   /* (the
                                                    YM2149's 32 output resistors as conductances, 16 / R: MAME's measured
                                                    ym2149_param_env, from fpgaarcade) */
-#define MD_LP 13976                             /* (the model 1's analog low-pass: one pole, ~3.9 kHz; Genesis Plus GX's
-                                                   60 %, the measured sound of the boards with a discrete YM2612) */
+#define MD_LP 19027                             /* (the model 1's analog low-pass: one pole, ~6.1 kHz: Genesis Plus GX's
+                                                   45 % at 48 kHz, the setting measured to follow a model 1 (JAP VA1) up to
+                                                   12 kHz; its default 60 % is a later, darker board) */
 #define SNES_TICK 3116529557u                  /* (the S-DSP's 32 kHz as a phase step a 44.1 kHz sample) */
 static int32_t snes_lp(int32_t *z, int32_t x)   /* the SNES's output filter after its DAC: two poles at 16 kHz (z: x1 x2 y1 y2) */
 {

@@ -21,7 +21,7 @@ static void stage_src(uint32_t n)               /* the envelope, the glide, 01 t
             uint32_t ratio = V.ratio;
             if (K.c_on) {                       /* 14 CHIP: the frame clock */
                 if (--V.c_fr <= 0) {
-                    V.c_fr = CHIP_FRAME;
+                    V.c_fr = CHIP_FR[K.eng < NENG ? K.eng : 0];
                     chip_frame();
                     if (K.m_len[0]) V.c_vq = 0;   /* (a new volume step: taken just below) */
                 }
@@ -171,9 +171,9 @@ static int32_t emu_take(int32_t x)              /* one sample at the chip's cloc
         return (u - K.em_lv[lo] < K.em_lv[hi] - u ? K.em_lv[lo] : K.em_lv[hi]) - 32768;
     }
     case 2:
-        q = ((x >> 8) * 2) >> (9 - K.em_bits);  /* the DAC channel: 8 bits in, as 9; GRIT: fewer; the DAC's ladder (no
-                                                   step between -1 and +1) */
-        return (q + (q >= 0)) << (9 - K.em_bits) << 7;
+        q = (((x >> 8) * 2) >> (9 - K.em_bits)) << (9 - K.em_bits);   /* the DAC channel: 8 bits in, as 9; GRIT: fewer;
+                                                   the DAC's ladder: +4 from 0 up, -3 below (as the engine) */
+        return (q * 2 + (q >= 0 ? 7 : -7)) * 63;
     case 3: {                                   /* BRR: 16 in, then the block coded and played back, 16 out */
         EMV.bin[EMV.bi] = x;
         y = EMV.bout[EMV.bi];
