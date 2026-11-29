@@ -49,7 +49,7 @@
   <select id="port" title="Puerto MIDI"><option>—</option></select>
   <button id="connect">CONECTAR</button>
 </header>
-<nav><button id="t-pad" class="on">CHAOS PAD</button><button id="t-smp">SAMPLES</button></nav>
+<nav><button id="t-pad" class="on">CHAOS PAD</button><button id="t-smp">SAMPLES</button><button id="t-bk">RESPALDO</button></nav>
 
 <section id="s-pad" class="show">
   <div class="row"><span class="lbl">MODO</span>
@@ -80,6 +80,15 @@
   <div class="lbl" style="margin-top:6px">DEL FM-1 A LA COMPUTADORA: el slot activo tal como suena (una grabación, un BOUNCE, lo que hiciste en SAMPLE LAB o un sonido de fábrica), 16-bit a 22.05 kHz.</div>
   <div class="row"><button id="dl" disabled>⇩ DESCARGAR EL SLOT (.wav)</button></div>
 </section>
+<section id="s-bk">
+  <div class="lbl">Tu sesión (como está ahora en el FM-1, con A / B y los locks) y tus 8 USER, en un archivo .nd07 en tu computadora. Útil antes de un FACTORY RESET o de actualizar, o para compartir patches. Los samples se respaldan aparte, en SAMPLES.</div>
+  <div class="row"><button id="bk-out" disabled>⇩ EXPORTAR (.nd07)</button></div>
+  <div class="row"><input type="file" id="bk-file" accept=".nd07,.json"><button id="bk-in" disabled>⇧ IMPORTAR AL FM-1</button></div>
+  <div class="row"><label class="lbl"><input type="checkbox" id="bk-ses" checked> la sesión</label>
+    <label class="lbl"><input type="checkbox" id="bk-usr" checked> los USER</label></div>
+  <progress id="bk-prog" max="1" value="0"></progress>
+</section>
+
 <div id="log">Conecta el FM-1 por USB y pulsa CONECTAR.</div>
 <footer>GPL-3.0-only · Chrome / Edge (PC, Mac, Linux) o Chrome Android + cable OTG · necesita https o localhost · iOS: sin Web MIDI</footer>
 
@@ -112,6 +121,7 @@ function usePort(id) {
   $("led").classList.toggle("on", !!out);
   $("send").disabled = !out || !mu;
   $("dl").disabled = !out;
+  $("bk-out").disabled = !out; $("bk-in").disabled = !out || !$("bk-file").files.length;
   if (out) { say("Conectado: " + out.name, "ok"); sx([1]).then(r => { maxLen = r.a; say(`Conectado: ${out.name} · ND-07 responde, un slot guarda ${(maxLen / 22050).toFixed(2)} s`, "ok"); }, () => {}); }
 }
 const send = b => out && out.send(b);
@@ -127,15 +137,16 @@ function sx(body, ms = 1500) {
   return new Promise((res, rej) => {
     if (!out) return rej(new Error("sin puerto"));
     const t = setTimeout(() => { waiters = waiters.filter(w => w !== f); rej(new Error("el FM-1 no responde (¿firmware ND-07?)")); }, ms);
-    const f = r => { clearTimeout(t); r.st ? rej(new Error("FM-1: error " + r.st + " " + ["", "está ocupado (grabando o recibiendo)", "largo o posición no válidos", "no hay envío en curso", "faltan datos", "comando desconocido (¿firmware anterior a la v1.0?)"][r.st])) : res(r); };
+    const f = r => { clearTimeout(t); r.st ? rej(Object.assign(new Error("FM-1: error " + r.st + " " + ["", "está ocupado (grabando o recibiendo)", "largo o posición no válidos (o vacío)", "no hay envío en curso", "faltan datos", "comando desconocido (¿firmware anterior?)", "no se pudo escribir en flash"][r.st]), { st: r.st })) : res(r); };
     waiters.push(f);
     out.send([0xF0, 0x7D, 0x4E, 0x37, ...body, 0xF7]);
   });
 }
 
 /* ---- tabs */
-for (const [b, s] of [["t-pad", "s-pad"], ["t-smp", "s-smp"]])
-  $(b).onclick = () => { for (const x of ["t-pad", "t-smp"]) $(x).classList.toggle("on", x === b); for (const x of ["s-pad", "s-smp"]) $(x).classList.toggle("show", x === s); };
+const TABS = [["t-pad", "s-pad"], ["t-smp", "s-smp"], ["t-bk", "s-bk"]];
+for (const [b, s] of TABS)
+  $(b).onclick = () => { for (const [x, y] of TABS) { $(x).classList.toggle("on", x === b); $(y).classList.toggle("show", y === s); } };
 $("connect").onclick = connect;
 $("port").onchange = e => usePort(e.target.value);
 
@@ -303,6 +314,58 @@ $("dl").onclick = async () => {
     say(`Descargado: ${a.download} (${(n / 22050).toFixed(2)} s).`, "ok");
   } catch (e) { say(e.message, "bad"); }
   $("dl").disabled = !out;
+};
+/* ---- RESPALDO: the session (item 8) and the USER saves (0..7) <-> a .nd07 file (JSON, base64 records).
+   PGET item off: a = the record's length, 128 bytes from off; PPUT item len, PDATA (packed), PEND */
+const b64 = a => btoa(String.fromCharCode(...a)), unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+async function pget(item) {
+  const by = []; let n = 1;
+  for (let off = 0; off < n; off += 128) {
+    const r = await sx([8, item, off & 127, off >> 7 & 127, off >> 14 & 127]);
+    n = r.a; by.push(...unpack7(r.data).slice(0, Math.min(128, n - off)));
+  }
+  return Uint8Array.from(by);
+}
+async function pput(item, rec) {
+  const n = rec.length;
+  await sx([9, item, n & 127, n >> 7 & 127, n >> 14 & 127]);
+  for (let k = 0; k < n; k += 256) await sx([10, ...pack7(rec.subarray(k, Math.min(n, k + 256)))]);
+  await sx([11], 6000);                          // (the flash write)
+}
+$("bk-out").onclick = async () => {
+  $("bk-out").disabled = true;
+  try {
+    const f = { format: "ND07-BACKUP", made: new Date().toISOString(), session: null, user: [] };
+    f.session = b64(await pget(8)); $("bk-prog").value = 1 / 9;
+    for (let i = 0; i < 8; i++) {
+      try { f.user.push(b64(await pget(i))); } catch (e) { if (e.st !== 2) throw e; f.user.push(null); }   // (2: an empty USER)
+      $("bk-prog").value = (i + 2) / 9;
+    }
+    const t = new Date(), st = `${t.getFullYear()}${String(t.getMonth() + 1).padStart(2, "0")}${String(t.getDate()).padStart(2, "0")}_${String(t.getHours()).padStart(2, "0")}${String(t.getMinutes()).padStart(2, "0")}`;
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(f, null, 1)], { type: "application/json" })); a.download = `ND07_respaldo_${st}.nd07`;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    say(`Respaldo guardado: ${a.download} (la sesión y ${f.user.filter(Boolean).length} USER).`, "ok");
+  } catch (e) { say(e.message, "bad"); }
+  $("bk-out").disabled = !out;
+};
+$("bk-file").onchange = () => { $("bk-in").disabled = !out || !$("bk-file").files.length; };
+$("bk-in").onclick = async () => {
+  let f;
+  try { f = JSON.parse(await $("bk-file").files[0].text()); if (f.format !== "ND07-BACKUP") throw 0; }
+  catch (e) { return say("Ese archivo no es un respaldo de ND-07 (.nd07).", "bad"); }
+  const ses = $("bk-ses").checked && f.session, us = $("bk-usr").checked ? f.user || [] : [];
+  const what = [ses ? "la sesión" : "", us.filter(Boolean).length ? `${us.filter(Boolean).length} USER` : ""].filter(Boolean).join(" y ");
+  if (!what) return say("Nada que importar (revisa las casillas).", "bad");
+  if (!confirm(`Esto reemplaza en el FM-1 ${what}. Los USER vacíos del archivo no borran nada. ¿Seguir?`)) return;
+  $("bk-in").disabled = true;
+  try {
+    let k = 0; const tot = us.filter(Boolean).length + (ses ? 1 : 0);
+    for (let i = 0; i < 8 && i < us.length; i++) if (us[i]) { await pput(i, unb64(us[i])); $("bk-prog").value = ++k / tot; }
+    if (ses) { await pput(8, unb64(f.session)); $("bk-prog").value = 1; }
+    say(`Importado al FM-1: ${what}.${ses ? " La sesión ya está cargada y guardada." : ""}`, "ok");
+  } catch (e) { say(e.message + (e.st === 2 ? " (¿un respaldo de otra versión?)" : ""), "bad"); }
+  $("bk-in").disabled = !out || !$("bk-file").files.length;
 };
 </script>
 </body>

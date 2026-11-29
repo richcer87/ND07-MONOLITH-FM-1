@@ -120,6 +120,35 @@ int main(void)
         near("FACTORY RESET: the USER save stays", usr_eng[5], 6, 0);
         near("a clean start: no reverb, no delay, no filter, no OTT", PD[P_RMIX].def + PD[P_DMIX].def + PD[P_RFMODE].def + PD[P_OSTYLE].def, 0, 0);
     }
+    {                                           /* the backup over SysEx: the session and a USER out (PGET), changed, and back in
+                                                   (PPUT, PDATA, PEND) */
+        static uint8_t got[4096], msg[400];
+        uint32_t len = 0, off, i, k, item;
+        int16_t keep_tune;
+        for (i = 0; i < NP; i++) P[i] = PD[i].def;
+        P[P_ENG] = 1; P[P_TUNE] = 5; user_save(1);
+        for (item = 1; item <= 8u; item += 7u) {   /* (USER 2, then the session) */
+            keep_tune = P[P_TUNE];
+            for (off = 0, len = 1; off < len; off += 128u) {
+                uint8_t q[8] = {0x7D, 'N', '7', 8, (uint8_t)item, (uint8_t)(off & 127u), (uint8_t)(off >> 7 & 127u), (uint8_t)(off >> 14 & 127u)};
+                app_sysex(q, 8);
+                len = host_cap[6] | host_cap[7] << 7 | host_cap[8] << 14;
+                ota_unpack7(host_cap + 9, host_capn - 10u, got + off, len - off < 128u ? len - off : 128u);
+            }
+            P[P_TUNE] = 0;
+            { uint8_t q[8] = {0x7D, 'N', '7', 9, (uint8_t)(item == 1u ? 4u : 8u), (uint8_t)(len & 127u), (uint8_t)(len >> 7 & 127u), (uint8_t)(len >> 14 & 127u)}; app_sysex(q, 8); }
+            for (off = 0; off < len; off += 256u) {   /* (packed 7 bits a byte, as the page sends) */
+                uint32_t acc = 0, nb = 0, o = 4, m = len - off < 256u ? len - off : 256u;
+                msg[0] = 0x7D; msg[1] = 'N'; msg[2] = '7'; msg[3] = 10;
+                for (k = 0; k < m; k++) { acc |= (uint32_t)got[off + k] << nb; nb += 8u; while (nb >= 7u) { msg[o++] = (uint8_t)(acc & 127u); acc >>= 7; nb -= 7u; } }
+                if (nb) msg[o++] = (uint8_t)(acc & 127u);
+                app_sysex(msg, o);
+            }
+            { uint8_t q[4] = {0x7D, 'N', '7', 11}; app_sysex(q, 4); }
+            near(item == 1u ? "backup: USER 2 out and into USER 5" : "backup: the session out and back (TUNE)", item == 1u ? usr_eng[4] : P[P_TUNE], item == 1u ? 1 : keep_tune, 0);
+            near("backup: PEND status ok", host_cap[5], 0, 0);
+        }
+    }
     printf("bad=%d\n", bad);
     return bad != 0;
 }

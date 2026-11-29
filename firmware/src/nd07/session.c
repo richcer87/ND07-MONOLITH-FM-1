@@ -11,15 +11,19 @@ _Static_assert(NPAGE <= 24, "a page's change flag (1 << PMOD) must stay below KG
                                                    0x0D0711.., v1.6 / v1.7 0x0D0710..) */
 _Static_assert(sizeof(session_t) <= SECTOR_MAX, "the session: one settings sector");
 _Static_assert(P_USER == NP - 1, "a new parameter goes last, and session_load learns the old layout");
+static void session_pack(session_t *ss)          /* the session as it is now */
+{
+    uint32_t i;
+    ss->ver = SESSION_VER;
+    for (i = 0; i < NP; i++) { ss->p[i] = P[i]; ss->a[i] = snapA[i]; ss->b[i] = snapB[i]; }
+    for (i = 0; i < NLOCKW; i++) ss->lk[i] = locks[i];
+    ss->ab = has_ab; ss->mon = morph_on;
+    ss->gn = (uint8_t)g_n; for (i = 0; i < GEST_MAX; i++) { ss->gx[i] = g_x[i]; ss->gy[i] = g_y[i]; }
+}
 static void session_save(void)
 {
     session_t ss;
-    uint32_t i;
-    ss.ver = SESSION_VER;
-    for (i = 0; i < NP; i++) { ss.p[i] = P[i]; ss.a[i] = snapA[i]; ss.b[i] = snapB[i]; }
-    for (i = 0; i < NLOCKW; i++) ss.lk[i] = locks[i];
-    ss.ab = has_ab; ss.mon = morph_on;
-    ss.gn = (uint8_t)g_n; for (i = 0; i < GEST_MAX; i++) { ss.gx[i] = g_x[i]; ss.gy[i] = g_y[i]; }
+    session_pack(&ss);
     all_off();
     slot_flush(cur_slot);
     say(settings_save(&ss, sizeof ss) ? "SAVE FAILED" : "SESSION SAVED");
@@ -161,7 +165,14 @@ static int key_waits(uint32_t k)                /* wait (up to ~12 ms) for this 
  * The other way (the page's "download"): LEN answers the active slot's length (what is heard: a recording, a LAB edit,
  * a factory sound) and its name after a2; READ off (3 x 7 bit) answers 128 of its samples from off, 16-bit little
  * endian packed 7 bits per byte after a2. */
-enum { SX_HELLO = 1, SX_BEGIN = 2, SX_DATA = 3, SX_END = 4, SX_ABORT = 5, SX_LEN = 6, SX_READ = 7 };
+/* The backup (the page's RESPALDO): item 0..7 a USER save, 8 the session as it is now. PGET item off (3 x 7 bit)
+ * answers a = the record's length and 128 of its bytes from off, packed (off 0 takes it: from the flash, or the session
+ * packed now); an empty USER: status 2. PPUT item len (3 x 7 bit), PDATA (packed, as DATA), PEND: checked (a USER: its
+ * size and mark; the session: its size and version, as session_load knows them) and written; the session is loaded. */
+enum { SX_HELLO = 1, SX_BEGIN = 2, SX_DATA = 3, SX_END = 4, SX_ABORT = 5, SX_LEN = 6, SX_READ = 7,
+       SX_PGET = 8, SX_PPUT = 9, SX_PDATA = 10, SX_PEND = 11 };
+static union { session_t s; user_t u; uint8_t b[sizeof(session_t) > sizeof(user_t) ? sizeof(session_t) : sizeof(user_t)]; } sx_bk __attribute__((section(".pool")));
+static uint32_t sx_bk_item = 255u, sx_bk_len, sx_bk_next;
 static uint8_t sx_out[10 + 300];
 static void sx_reply_data(uint32_t cmd, uint32_t st, uint32_t a, const uint8_t *d, uint32_t n, int pack)
 {
@@ -238,6 +249,53 @@ static int app_sysex(const uint8_t *p, uint32_t n)   /* p: the bytes between F0 
         for (k = 0; k < m; k++) { uint16_t v = (uint16_t)b[off + k]; d[2u * k] = (uint8_t)v; d[2u * k + 1u] = (uint8_t)(v >> 8); }
         sx_reply_data(cmd, 0, off, d, 2u * m, 1);
         return 1;
+    }
+    case SX_PGET: {
+        uint32_t it = n > 4u ? p[4] : 0u, off = n > 7u ? (uint32_t)p[5] | (uint32_t)p[6] << 7 | (uint32_t)p[7] << 14 : 0u, m;
+        if (it > 8u) { st = 2; break; }
+        if (!off || it != sx_bk_item) {         /* (the record, once) */
+            sx_bk_item = 255u;
+            if (it == 8u) { session_pack(&sx_bk.s); sx_bk_len = sizeof(session_t); }
+            else if (usr_eng[it] == 255u || blob_load(it, &sx_bk.u, sizeof(user_t)) || sx_bk.u.magic != USER_MAGIC) { st = 2; break; }
+            else sx_bk_len = sizeof(user_t);
+            sx_bk_item = it;
+        }
+        if (off >= sx_bk_len) { st = 2; break; }
+        m = sx_bk_len - off < 128u ? sx_bk_len - off : 128u;
+        sx_reply_data(cmd, 0, sx_bk_len, sx_bk.b + off, m, 1);
+        return 1;
+    }
+    case SX_PPUT: {
+        uint32_t it = n > 4u ? p[4] : 0u, len = n > 7u ? (uint32_t)p[5] | (uint32_t)p[6] << 7 | (uint32_t)p[7] << 14 : 0u;
+        sx_bk_item = 255u;
+        if (it > 8u || !len || len > sizeof sx_bk) { st = 2; break; }
+        sx_bk_item = 100u + it; sx_bk_len = len; sx_bk_next = 0;   /* (100 +: coming in) */
+        break;
+    }
+    case SX_PDATA:
+        if (sx_bk_item < 100u || sx_bk_item == 255u) { st = 3; break; }
+        sx_bk_next += ota_unpack7(p + 4, n - 4u, sx_bk.b + sx_bk_next, sx_bk_len - sx_bk_next);
+        if (sx_bk_next > sx_bk_len) sx_bk_next = sx_bk_len;
+        sx_reply(cmd, 0, sx_bk_next);
+        return 1;
+    case SX_PEND: {
+        uint32_t it = sx_bk_item - 100u;
+        if (sx_bk_item < 100u || sx_bk_item == 255u || sx_bk_next != sx_bk_len) { st = 4; break; }
+        sx_bk_item = 255u;
+        if (it < 8u) {
+            if (sx_bk_len != sizeof(user_t) || sx_bk.u.magic != USER_MAGIC) { st = 2; break; }
+            if (blob_save(it, &sx_bk.u, sizeof(user_t))) { st = 6; break; }
+            user_scan(); ui_dirty |= 2;
+        } else {
+            uint32_t v = sx_bk.s.ver;
+            if (!((sx_bk_len == sizeof(session_t) && v == SESSION_VER) ||
+                  (sx_bk_len == sizeof(session_v193_t) && (v == 0x0D071400u + NP_V193 || v == 0x0D071300u + NP_V193)))) { st = 2; break; }
+            all_off();
+            if (settings_save(sx_bk.b, sx_bk_len)) { st = 6; break; }
+            session_load(); touched(); session_dirty = 0; ui_dirty = 0xFF;
+        }
+        say("BACKUP RESTORED");
+        break;
     }
     default: st = 5;
     }
@@ -418,10 +476,11 @@ static void app_main(void)
         }
         if (sel && sel_down && !sel_used && fr != 1u && fm1_ms - sel_t >= 700u + help_n * 900u) {   /* (not while it may be a
                                                    FACTORY RESET) */   /* SEL held: its second jobs, in turn */
-            static const char *const HELP[10] = {"SEL+K1..K4: LOCK", "SEL+REC: UNDO", "SEL+PLAY: STOP ALL", "SEL+OCT-: RESET MODULE",
+            static const char *const HELP[12] = {"SEL+K1..K4: LOCK", "SEL+REC: UNDO", "SEL+PLAY: STOP ALL", "SEL+OCT-: RESET MODULE",
                                                  "SEL+OCT- x2: CLEAN ALL", "SEL+OCT+: RANDOMIZE", "SEL+SAVE: UNLOCK ALL",
-                                                 "SEL+SELECT: KNOB SET", "SEL+ALGORITHM: THEME", "SEL+PRESETS: ASSET"};
-            say(HELP[help_n % 10u]); help_n++;
+                                                 "SEL+SELECT: KNOB SET", "SEL+ALGORITHM: THEME", "SEL+PRESETS: ASSET",
+                                                 "02 C: SAVE/SEL = USER", "SEL AT START: RESET"};
+            say(HELP[help_n % 12u]); help_n++;
         }
         /* encoders: alone, as printed (SELECT the page, ALGORITHM the wave, PRESETS the sample); with SEL held, a step
            further: SELECT the knob set (A B C D), ALGORITHM the look (theme), PRESETS the asset (loaded and played) */
