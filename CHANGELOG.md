@@ -1,5 +1,19 @@
 # ND-07 // MONOLITH · FM-1 · historial de cambios
 
+## v1.9.9.6: pulsos sin aliasing (2A03, DMG, YM2149)
+
+- **BLEP en los pulsos:** cada flanco cae donde le toca, como un escalón pasado por una tabla de 64 filas leída con
+  interpolación lineal (sinc con ventana, corte 0.40 fs, Kaiser 9; `tools/gen_nd07_tables.py`). Aplica a los pulsos del
+  2A03, del DMG y al tono del YM2149 (con MIXER TONE). Antes era un promedio de caja.
+- **2A03 después de la mezcla:** los pulsos se limitan después de la curva no lineal de la mezcla del NES, con un escalón
+  de la altura de esa curva. La consola dobla los pulsos antes de cualquier filtro, y esa curva tampoco agrega aliasing.
+- **Aliasing contra Furnace (NES):** con el pulso de 12.5 %, el aliasing inarmónico pasa de −27 a −56 dB en C5 y de −26 a
+  −58 dB en C6; Furnace da −55 y −58 dB. El armónico 8 del pulso queda en un cero real (−92 dB; antes −44 dB), como en
+  Furnace. En el simulador (C4 / C5): YM2149 −33 / −30 → −48 / −45 dB, DMG −33 / −30 → −58 / −57 dB, 2A03 −31 / −30 → −59 / −59 dB.
+- **Niveles y tono:** los niveles no cambian (dentro de 0.02 dB) y la energía por banda arriba de 4 kHz queda a 1–2 dB de
+  Furnace. El tono ya coincidía a 0.02 Hz: 522.71 Hz y 1045.41 Hz. Los demás motores son idénticos, byte por byte.
+- **Retardo:** esos pulsos salen 8 muestras (0.18 ms) más tarde.
+
 ## v1.9.9.5: navegación dentro del módulo
 
 - **Botones de grupo:** un toque pasa al siguiente juego de perillas del módulo (A → B → C → D → A). Antes, después del

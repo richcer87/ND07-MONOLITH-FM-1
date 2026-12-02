@@ -54,6 +54,9 @@ ENVELOPES, ATTACK 0, SUSTAIN 100 %, RELEASE corto, para que la envolvente no tap
   emulador o tracker antes de grabar.
 - Las mismas notas en el mismo orden (C4 y C5), con medio segundo de silencio entre ellas en las dos tomas: sin
   ese hueco el programa junta dos notas en una.
+- En Furnace, cada toma tiene que usar el sistema del chip. Una toma de SNES no puede tener contenido arriba de 16 kHz
+  (el DSP corre a 32 kHz); si lo tiene, no es el SNES y no sirve de referencia. Usa las mismas notas (C4 y C5) en cada
+  chip, para que todas las tomas se comparen igual.
 
 `python3 tools/compare.py referencia.wav fm1.wav --png toma2.png`
 

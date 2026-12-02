@@ -104,5 +104,26 @@ const("LIM_CEIL", q(0.9772, 15))
 const("RF_ATT_Q16", q(1 - math.exp(-1 / (0.005 * FS)), 16))
 const("RF_REL_Q16", q(1 - math.exp(-1 / (0.075 * FS)), 16))
 const("LFO_PH_PER_CHZ", round(2 ** 32 / FS / 100), "LFO phase step per 0.01 Hz")
+# the chips' pulses, band-limited (chips.c bl_edge): a step through a windowed sinc (cutoff 0.40 fs, Kaiser 9, 7
+# samples each side), less the step as sampled, for the step at 64 points of a sample; 16 samples, the step in the 9th
+def i0(x):
+    t, s, k = 1.0, 1.0, 1
+    while t > 1e-12 * s: t *= (x / (2 * k)) ** 2; s += t; k += 1
+    return s
+def bl_step(x, sup=7, fc=0.40, beta=9.0, n=7168):
+    if x <= -sup: return 0.0
+    if x >= sup: return 1.0
+    acc = tot = 0.0
+    for i in range(n + 1):
+        u = -sup + 2 * sup * i / n
+        k = (2 * fc if u == 0 else math.sin(2 * math.pi * fc * u) / (math.pi * u)) * i0(beta * math.sqrt(max(0.0, 1 - (u / sup) ** 2))) / i0(beta)
+        tot += k
+        if u <= x: acc += k
+    return acc / tot
+BL = []
+for p in range(65):
+    d = p / 64
+    BL += [q(bl_step(k - 8 - d) - (1.0 if k >= 9 else 0.0), 15, -32768, 32767) for k in range(16)]
+arr("int16_t", "BLEP", BL, 16)
 OUT.write_text("\n".join(L) + "\n")
 print("wrote", OUT, sum(len(x) for x in L), "chars")
