@@ -94,13 +94,25 @@ static void push_undo(void)
 static void set_unlocked(uint32_t p, int32_t v) { if (!lock_get(p)) P[p] = (int16_t)clampi(v, PD[p].lo, PD[p].hi); }
 /* 14 CHIP: a new sound of one kind, the way sfxr (DrPetter) makes them: each kind a recipe, every value rolled in its
  * range. Played at C4 (TUNE moves it), through the source and the envelope only: the other modules stay as they are. */
+static uint8_t eng_intro;                       /* (the factory sample an engine chose itself, 1 + its slot; 0: none) */
 static void eng_pick(int32_t g)                 /* an engine, from its own starting knobs */
 {
-    uint32_t k;
+    uint32_t k, sl = (uint32_t)clampi(P[P_SLOT], 0, 7);
     g = clampi(g, 0, NENG - 1);
     set_unlocked(P_ENG, g);
     if (P[P_ENG] != g) { say("ENGINE IS LOCKED"); return; }
     for (k = 0; k < 7u; k++) set_unlocked(P_E1 + k, EPD[g][k].def);
+    if ((g == 3 || g == 4) && !SL[sl].user && (!sl || eng_intro == sl + 1u)) {   /* SPC700 and SCSP play the SAMPLE:
+                                                   from PUNCH (the default, a short hit) or the one they chose, their
+                                                   own to start with: SNES VOX AH held (SUSTAIN, through BRR and the
+                                                   echo), Saturn BELL. A sample of yours stays */
+        uint32_t want = g == 3 ? 5u : 6u;
+        set_unlocked(P_SLOT, (int32_t)want);
+        if (P[P_SLOT] == (int32_t)want) {
+            eng_intro = (uint8_t)(want + 1u);
+            set_unlocked(P_SLOOP, g == 3 ? 2 : 0);
+        }
+    } else if (sl + 1u != eng_intro) eng_intro = 0;
     touched();
 }
 static void eng_random(int noisy)               /* the engine's seven at random (a noise kind: its noise up front) */

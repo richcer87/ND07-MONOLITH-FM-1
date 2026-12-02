@@ -1,5 +1,16 @@
 # ND-07 // MONOLITH · FM-1 · historial de cambios
 
+## v1.9.9.7: SNES y Saturn arrancan con su propio sample
+
+- **Sin oscilador:** el SPC700 y el SCSP tocan el SAMPLE de 03 OSC & SAMPLE A a la tecla de cada nota, como los chips
+  reales. Con un golpe corto en 1-SHOT, cada tecla es un golpe: así sonaban muchos juegos con drums afinados por tecla.
+- **LOOP decide:** en 03 OSC & SAMPLE C, LOOP (1-SHOT, LOOP o SUSTAIN) manda si la nota se sostiene. SUSTAIN la repite
+  mientras tienes la tecla y luego suena hasta el final.
+- **Sample de arranque:** al elegir SPC700 o SCSP en 01 ENGINE A, si el SAMPLE es el PUNCH de fábrica (o el que puso
+  el otro de los dos), el motor pone el suyo. SPC700 → 6 VOX AH (un "ah" cantado) en SUSTAIN, que dura lo que la tecla,
+  con BRR y eco. SCSP → 7 BELL (campana FM) en 1-SHOT. Un sample tuyo o cualquier otro slot que hayas escogido se queda igual.
+- **Seno de respaldo:** el SCSP toca un seno solo cuando no hay ningún sample cargado.
+
 ## v1.9.9.6: pulsos sin aliasing (2A03, DMG, YM2149)
 
 - **BLEP en los pulsos:** cada flanco cae donde le toca, como un escalón pasado por una tabla de 64 filas leída con

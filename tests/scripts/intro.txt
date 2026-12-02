@@ -1,0 +1,16 @@
+# SPC700 and SCSP from the factory PUNCH: each its own sample to start with (SNES VOX AH held, Saturn BELL)
+1 btndown 3
+50 btn 0
+150 btn 0
+200 btnup 3
+400 enc 2 3
+1000 midi 0x90 60 100
+4000 midi 0x80 60 0
+4500 shot
+5000 enc 2 1
+5500 midi 0x90 60 100
+8000 midi 0x80 60 0
+8100 shot
+8200 page 1 2
+8300 shot
+8400 end
