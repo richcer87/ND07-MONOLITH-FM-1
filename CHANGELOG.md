@@ -1,5 +1,16 @@
 # ND-07 // MONOLITH · FM-1 · historial de cambios
 
+## v1.9.9.4: el LFO del YM2612 y la pantalla de USER
+
+- **CHIP LFO** (01 ENGINE, C, la cuarta perilla; solo con el YM2612): el LFO del chip como lo ponía un driver, en 8
+  ajustes: VIB S, VIB, VIB DEEP, TREM, VIB+TREM, SLOW WOW, BUZZ 48 y GROWL 72. Usa las 8 velocidades del chip (3.98 a
+  72.2 Hz), la profundidad de PMS en cents y la de AMS (1.4, 5.9, 11.8 dB) sobre las portadoras, con el triángulo en
+  escalones del chip. Con los demás motores la perilla dice "-". En OFF suena igual que antes, byte por byte.
+- Ocupa un lugar reservado de la sesión: las sesiones guardadas lo cargan en OFF.
+- **02 ASSETS C (USER)**: los 8 USER como un anillo de cartuchos visto desde arriba que gira hasta poner al frente el
+  elegido; octágonos con la inicial del motor donde hay un patch, rombos punteados donde está vacío; el del frente
+  respira. Abajo, su nombre y su motor.
+
 ## v1.9.9.3: respaldo, DETUNE del chip y orden
 
 - **RESPALDO** en la página web (`web/index.html`): exporta a un archivo `.nd07` la sesión (como está en el FM-1, con

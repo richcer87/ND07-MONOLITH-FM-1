@@ -208,7 +208,9 @@ static struct {
     int32_t d_vol, d_nvol, d_edir, y_sid, y_digi, y_g, o_tl, o_ctl, s_pm, s_ev, s_fb, sc_fmd, sc_pl, sc_al;
     uint32_t n_pw, n_p2mul, d_pw, d_eper, d_zper, d_p2mul;
     int32_t n_sw;
-    uint32_t y_einc, y_bmul, y_mul[3], o_mul[4], o_sinc, o_dtv, s_d, s_rinv, s_ed, sc_linc, sc_fmr, sc_dinc;
+    uint32_t y_einc, y_bmul, y_mul[3], o_mul[4], o_sinc, o_dtv, o_linc, s_d, s_rinv, s_ed, sc_linc, sc_fmr, sc_dinc;
+    int32_t o_pmc;                              /* (the YM2612's LFO: its step, Q32; PM: 1/8 of its depth a step, Q16) */
+    uint8_t o_ams;                              /* (and AM: 0 off, else the shift of its 0 .. 126) */
 } K;
 static volatile int32_t v_note = 60, v_gate, v_vel = 25800;
 static volatile uint32_t v_seq, v_pseq;
@@ -320,7 +322,7 @@ static uint8_t eva_big[NP];                     /* (the knob row: a knob's value
 static struct {
     uint32_t ph[4], nacc, lfsr, eph, ecy, sph, mph, lph, dph, pos, mpos, dacc, w, sw, bi;   /* (w: the echo's line, sw: the DSP's) */
     int32_t vol[3], ecnt, zcnt, o1, o2, men[4], bin[16], bout[16], bprev, bprev2, bh[4], fir[8], hp_x, hp_y, lp, lv[4];
-    uint32_t qin, qout[4], qn, egacc, egcnt, tk, qdtv;   /* the chip's own pitch grid: the note it was given, what it plays */
+    uint32_t qin, qout[4], qn, egacc, egcnt, tk, qdtv, lfa;   /* the chip's own pitch grid: the note it was given, what it plays */
     int32_t held, sz[4], catt;                  /* (the S-DSP: its last 32 kHz sample, its output filter; the YM2612's
                                                    carriers: the envelope as their attenuation) */
     uint32_t csig, cmul[3];                     /* the chord it plays (chd_sig when it was read): each channel's ratio, Q16 */
@@ -390,6 +392,17 @@ static void eng_coef(void)                      /* 01 ENGINE: the seven knobs, a
         break;
     case 2:                                     /* YM2612 */
         K.o_alg = (uint8_t)e[0]; K.o_fb = (uint8_t)e[1];
+        {                                       /* CHIP LFO: the chip's eight rates (3.98 .. 72.2 Hz), PMS (cents) and AMS,
+                                                   set as a driver would; the triangle steps as the chip's (eng_opn) */
+            static const uint16_t LFHZ[8] = {398, 556, 602, 637, 688, 963, 4810, 7220};   /* (cHz) */
+            static const uint8_t PMC[8] = {0, 3, 7, 10, 14, 20, 40, 80};   /* (PMS 0..7: its depth in cents) */
+            static const uint8_t OLFO[9][3] = {{0, 0, 0}, {1, 2, 0}, {1, 3, 0}, {3, 5, 0}, {1, 0, 2}, {2, 3, 1}, {0, 6, 0}, {6, 4, 0}, {7, 7, 3}};   /* (FREQ, PMS, AMS) */
+            const uint8_t *o = OLFO[P[P_ELFO] < 0 ? 0 : P[P_ELFO] > 8 ? 8 : P[P_ELFO]];
+            K.o_linc = (uint32_t)(((uint64_t)LFHZ[o[0]] * 4294967296ull / 4410000ull));
+            K.o_pmc = PMC[o[1]] * 38 / 8;        /* (1 cent: 37.8 / 65536; a step of the 8 a quarter) */
+            K.o_ams = (uint8_t)(o[2] ? (o[2] == 1 ? 4u : o[2] == 2 ? 2u : 1u) : 0u);   /* (AMS 1, 2, 3: 1.4, 5.9, 11.8 dB) */
+            if (!P[P_ELFO]) K.o_linc = 0;
+        }
         K.o_dtv = e[5] <= 30 ? (uint32_t)e[5] : 0u;   /* DT / CH3: 1..30 the DETUNE (the chip's DT1 table, eng_opn); 31..100
                                                    CH3 (each operator its own pitch, 0 .. 100 % of IRR) */
         for (k = 0; k < 4; k++) {
