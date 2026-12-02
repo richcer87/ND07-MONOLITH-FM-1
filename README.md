@@ -1,79 +1,102 @@
-# ND-07 // MONOLITH · FM-1 · v1.9.9.8
+# ND-07 // MONOLITH · FM-1
 
-Firmware para el **M-VAVE FM-1**: un sampler y sintetizador para diseñar efectos de sonido de videojuegos. Es la
-versión de bolsillo de la estación ND-07 // MONOLITH para REAPER, escrita en C entero para el chip JieLi AC79 (sin FPU).
+**A pocket sound-design station for game audio.** ND-07 // MONOLITH is custom firmware for the M-VAVE FM-1 that turns
+the little synth into a creative tool for designing video game sound effects: impacts, lasers, UI blips, pickups,
+whooshes, creatures, retro chip sounds. You build a sound, mutate it, vary it, and fire it off the way the game would.
 
-19 páginas en el orden del trabajo: escoges el **ENGINE** (el motor de siempre o el chip de una consola: YM2149, YM2612,
-SPC700, SCSP, DMG y 2A03, con su propia aritmética y acordes en los que tienen canales), un **ASSET** de partida o uno
-de tus 8 **USER**, armas la fuente (osciladores, samples, granos),
-le das forma, color y espacio, la mueves como la movería el juego (LFOs), la varías y la entregas (**VARIATION**, **PHYSICS**, **BATCH**).
-Además: HAPPY ACCIDENT, locks de parámetros, 16 pasos de UNDO, FACTORY RESET y 5 temas (EVA-01 por defecto).
+[![Version](https://img.shields.io/badge/version-1.9.9.9-a0f050?style=flat-square)](CHANGELOG.md)
+[![Device](https://img.shields.io/badge/device-M--VAVE%20FM--1-8a5cf6?style=flat-square)](#install-and-update)
+[![Made for](https://img.shields.io/badge/made%20for-game%20audio-f0a030?style=flat-square)](#what-it-does)
+[![License](https://img.shields.io/badge/license-GPL--3.0--only-555?style=flat-square)](LICENSE)
 
-Construido sobre [Dinghy](https://github.com/zvenson/dinghy) (zvenson): USB, MIDI, actualizaciones, rescate USB,
-pantalla y flash. Licencia GPL-3.0-only.
+<p align="center"><img src="assets/screens.png" alt="ND-07 screens: the six console sound chips, the OTT and the reverb" width="100%"></p>
 
-> **Estado: 1.9.9.8.** Corre en el FM-1; cada versión se prueba en el simulador de host (audio y capturas) y se compila
-> en GitHub Actions con la toolchain de JieLi. Las sesiones de la 1.1 en adelante se cargan.
+It is the hardware sibling of the ND-07 // MONOLITH workstation for REAPER, written in integer C for the FM-1's JieLi
+AC79 chip (no FPU), and built on [Dinghy](https://github.com/zvenson/dinghy) by zvenson (USB, MIDI, updates, USB
+rescue, screen and flash). GPL-3.0-only.
 
-## Lo que tienes que saber
+---
 
-1. **Instalar es bajo tu riesgo.** Mantén **OCT−** al encender y entras al rescate USB; el
-   [FM-1 Firmware Hub](https://thefirmwarehub.com) te regresa al firmware oficial. Ver [Instalar y actualizar](#instalar-y-actualizar).
-2. **ND-07 puede sobrescribir lo que otro firmware personalizado guardó en la flash** (sesiones, samples): instálalo sobre el oficial.
-3. **Al encender estás en 01 ENGINE.** Botones de grupo: **un toque** = siguiente juego de perillas (A→B→C→D→A); **dos toques rápidos** (< 300 ms) = siguiente módulo del botón. Ver [El flujo de trabajo](#el-flujo-de-trabajo).
-4. **SEL sostenido** = el segundo trabajo de cada control (lock, UNDO, tema...). **Un toque de SEL** = la acción de la página; el pie de pantalla la dice. Ver [Panel](#panel).
-5. **SAVE** guarda la sesión; en **02 ASSETS C** guarda el patch en el USER que elijas. Ver [Panel](#panel).
-6. **Inicio limpio:** los valores de fábrica son secos (sin filtro, OTT, delay ni reverb). **SEL + OCT−** dos veces (antes de 1 s) = CLEAN ALL, todo a su valor de fábrica (un **UNDO** lo regresa). **FACTORY RESET** = encender con SEL sostenido 2 s; tus USER y tus samples se quedan. Ver [Panel](#panel).
-7. **SNES (SPC700) y Saturn (SCSP) no tienen osciladores:** tocan el SAMPLE de 03 a la tecla de cada nota, y **LOOP** en 03 C decide si la nota se sostiene. Si el SAMPLE es PUNCH (o el del otro chip), arrancan con VOX AH (SPC700) o BELL (SCSP). Ver [El flujo de trabajo](#el-flujo-de-trabajo).
-8. **8 USER** en 02 ASSETS C, y el respaldo de la sesión y los USER en la página web (archivo `.nd07`). Ver [La página web](#la-página-web-chaos-pad-samples-y-respaldo).
-9. **Una voz, sin entrada de audio.** YM2149, DMG y 2A03 tocan acordes con las teclas que sostienes; el resto suena una nota a la vez. Grabar = re-samplear la salida del FM-1, o subir un archivo por la página web. Ver [Límites](#límites-de-esta-versión).
-10. **Dos páginas escondidas** (RTPC y CHAOS PAD): **SEL + LFO**. Ver [Páginas escondidas](#páginas-escondidas).
+## What it does
 
-## Instalar y actualizar
+- **19 pages in the order of the work.** Pick an engine, a starting asset, build the source, shape it, color it, place
+  it in space, move it like the game would, then vary and deliver it.
+- **Seven engines.** The ND07 synth engine (15 waves, 8 sample slots, grains, layers), or the sound chip of a console
+  with its own arithmetic: **YM2149** (Atari ST / MSX), **YM2612** (Mega Drive), **SPC700** (Super NES),
+  **SCSP** (Saturn), **DMG** (Game Boy) and **2A03** (NES). Band-limited pulses, the YM2612 ladder, the SNES Gaussian
+  and echo, the NES nonlinear mixer and output filters.
+- **19 game-audio assets** to start from (EXPLODE, IMPACT, LASER, WHOOSH, RISER, UI, PICKUP, MONSTER...) and
+  **8 USER** slots for your own patches.
+- **A full sound-design chain:** modal RESONATOR, TRANSIENT shaper, DESTROY, 3-band EQ, resonant filter, OTT
+  multiband, delay + flanger, multiband reverb with SPACE (distance, occlusion, pass-by Doppler), and **PRINT**: the
+  finished sound through the chip's own DAC.
+- **Built for iteration:** ☢ **HAPPY ACCIDENT** mutations, parameter locks, 16 steps of UNDO, MORPH between two
+  patches, seeded **VARIATION** on the keys, **PHYSICS** triggers (bounce, debris, scatter), **BATCH** renders and a
+  FIRE TEST that plays your sound the way a game fires it.
+- **A Web MIDI companion page** with a full-screen Chaos Pad for your phone, sample import from any audio file, and a
+  backup of your session and USER patches.
 
-**Lo más sencillo: la página del instalador** (Chrome o Edge, sin instalar nada):
+## Before you start
+
+1. **Installing is at your own risk.** Hold **OCT−** while powering on to enter USB rescue; the
+   [FM-1 Firmware Hub](https://thefirmwarehub.com) takes you back to the official firmware.
+2. **ND-07 may overwrite what another custom firmware saved in flash** (sessions, samples). Install it over the
+   official firmware.
+3. **You start on 01 ENGINE.** Group buttons: **one tap** = the module's next knob set (A → B → C → D → A);
+   **two quick taps** (< 300 ms) = the group's next module.
+4. **Hold SEL** for each control's second job (lock, UNDO, theme...). **Tap SEL** for the page's own action; the
+   footer always names it.
+5. **SAVE** stores the session. On **02 ASSETS C** it stores the patch in the chosen USER slot.
+6. **Clean start:** the factory values are dry (no filter, OTT, delay or reverb). **SEL + OCT− twice** (within 1 s) =
+   CLEAN ALL; UNDO brings it back. **FACTORY RESET** = power on with SEL held for 2 s. Your USER patches and samples
+   stay.
+7. **The SNES and Saturn engines have no oscillators.** They play the SAMPLE of 03 at each key, and **LOOP** (03 C)
+   decides whether a note holds. Picked from the default PUNCH, they start on VOX AH (SNES, held) and BELL (Saturn).
+8. **One voice, no audio input.** YM2149, DMG and 2A03 spread held keys over their channels as chords. Recording means
+   resampling the FM-1's own output, or importing a file through the web page.
+9. **Two hidden pages** (RTPC and CHAOS PAD): **SEL + LFO** shows them.
+
+## Install and update
+
+**The easiest way: the installer page** (Chrome or Edge, nothing to install):
 `https://richcer87.github.io/ND07-MONOLITH-FM-1/install.html`
 
-1. Conecta el FM-1 por USB y presiona **Conectar FM-1**.
-2. La página ya trae **la última compilación de `main`**. También puedes arrastrar cualquier `.fwsc` de ND-07.
-3. Presiona **Instalar**. Tarda alrededor de un minuto y el FM-1 se reinicia solo. Si algo se corta, vuelve a conectar
-   y presiona Instalar otra vez: termina la escritura que quedó a medias.
+1. Connect the FM-1 over USB and press **Connect FM-1**.
+2. The page already carries **the latest build of `main`**. You can also drop any ND-07 `.fwsc` on it.
+3. Press **Install**. It takes about a minute and the FM-1 restarts by itself. If anything is interrupted, reconnect
+   and press Install again: it finishes the write that was left half done.
 
-**En Windows, con doble clic:** `tools/ND07-Update.cmd` (junto a `tools/fm1_install.py`). Descarga la última
-compilación y la instala; si arrastras un `.fwsc` encima, instala ese. Necesita Python 3 (instala `mido` y
-`python-rtmidi` la primera vez). A mano: `py tools\fm1_install.py nd07.fwsc`.
+**On Windows, with a double click:** `tools/ND07-Update.cmd` (next to `tools/fm1_install.py`) downloads the latest
+build and installs it; drop a `.fwsc` on it to install that one. It needs Python 3 (it installs `mido` and
+`python-rtmidi` the first time). By hand: `py tools\fm1_install.py nd07.fwsc`.
 
-**Emulador:** [joakimeriksson.github.io/fm1-emu](https://joakimeriksson.github.io/fm1-emu/) abre un `.fwsc` sin el
-aparato.
+**Emulator:** [joakimeriksson.github.io/fm1-emu](https://joakimeriksson.github.io/fm1-emu/) opens a `.fwsc` without
+the device.
 
-**FM-1 Firmware Hub:** sirve para volver al firmware oficial y para publicar ND-07 para otros. Cómo se publica y se
-actualiza está en [docs/DESARROLLO.md](docs/DESARROLLO.md).
+**FM-1 Firmware Hub:** for going back to the official firmware and for publishing ND-07 to others. How releases and
+updates are made: [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
 
-## El flujo de trabajo
+## The workflow
 
-Cada botón de grupo (HOME, ENV, EDIT, GLO, FX, SEQ, LFO, ARP) es un paso. Un toque pasa al siguiente juego de perillas del
-módulo (A → B → C → D → A, sin salir del módulo). Dos toques seguidos, en menos de 300 ms, pasan al siguiente módulo de
-ese botón, empezando en A; un módulo con un solo juego de perillas pasa al siguiente con un toque. Un botón de otro grupo
-va al primer módulo de ese grupo, en A. **SELECT** recorre las 19 páginas. Al encender estás en **01 ENGINE**: primero
-escoges con qué se hace el sonido, luego el asset o el synth. SPC700 y SCSP no tienen osciladores: tocan el SAMPLE de 03 a
-la tecla de cada nota, y LOOP en 03 C (SUSTAIN) decide si la nota se sostiene.
+Each group button is a step of the work. **SELECT** walks through all 19 pages. You start on **01 ENGINE**: first what
+makes the sound, then the asset or the synth.
 
-| Paso | Botón | Páginas |
+| Step | Button | Pages |
 | --- | --- | --- |
-| Motor, punto de partida y fuente | **HOME** | 01 ENGINE · 02 ASSETS · 03 OSC & SAMPLE |
+| Engine, starting point and source | **HOME** | 01 ENGINE · 02 ASSETS · 03 OSC & SAMPLE |
 | Material | **ARP** | 04 GRAIN ENGINE · 05 SAMPLE LAB |
-| Dar forma | **ENV** | 06 ENVELOPES (D: TRANSIENT) |
+| Shape | **ENV** | 06 ENVELOPES (D: TRANSIENT) |
 | Color | **EDIT** | 07 RESONATOR · 08 DESTROY · 09 3-BAND EQ · 10 RES MOD FILTER |
-| Pegar | **GLO** | 11 OTT MULTIBAND |
-| Colocar | **FX** | 12 DELAY + FLANGER · 13 MULTIBAND REVERB (C: SPACE) |
-| Mover (lo que controla el juego) | **LFO** | 14 LFO 1 + 2 |
-| Variar y entregar | **SEQ** | 15 VARIATION + MORPH · 16 PHYSICS TRIGGER · 17 BATCH + FIRE TEST |
+| Glue | **GLO** | 11 OTT MULTIBAND |
+| Place | **FX** | 12 DELAY + FLANGER · 13 MULTIBAND REVERB (C: SPACE) |
+| Move (what the game controls) | **LFO** | 14 LFO 1 + 2 |
+| Vary and deliver | **SEQ** | 15 VARIATION + MORPH · 16 PHYSICS TRIGGER · 17 BATCH + FIRE TEST |
 
-| # | Página | Perillas A | Perillas B (C, D) |
+| # | Page | Knobs A | Knobs B (C, D) |
 | --- | --- | --- | --- |
-| 01 | **ENGINE** | ENGINE y las tres primeras del motor | B: las otras cuatro del motor · C: PRINT, RATE, GRIT · D (los macros): MACRO, STEP, el valor, LENGTH (con ND07 solo A y los macros, como B) |
-| 02 | **ASSETS** | ASSET, VARY, HA KIND, OUT | B: PRESET (SEL: un NEW SFX de ese tipo con el motor) · C: USER (8 patches tuyos: SAVE guarda, SEL carga) |
-| 03 | OSC & SAMPLE | SOURCE, WAVE (15 ondas), SAMPLE, BLEND | B: TUNE, COLOR, STRETCH, REC · C: LOOP, L POS, L LEN, XFADE · D: VOICES, L PITCH, DETUNE, L LEVEL |
+| 01 | **ENGINE** | ENGINE and the engine's first three | B: the engine's other four · C: PRINT, RATE, GRIT · D (the driver macros): MACRO, STEP, the value, LENGTH (with ND07 only A and the macros, as B) |
+| 02 | **ASSETS** | ASSET, VARY, HA KIND, OUT | B: PRESET (SEL: a NEW SFX of that kind on the engine) · C: USER (8 patches of your own: SAVE stores, SEL loads) |
+| 03 | OSC & SAMPLE | SOURCE, WAVE (15 waves), SAMPLE, BLEND | B: TUNE, COLOR, STRETCH, REC · C: LOOP, L POS, L LEN, XFADE · D: VOICES, L PITCH, DETUNE, L LEVEL |
 | 04 | GRAIN ENGINE | POS, SIZE, DENS, SPRAY | REVERSE, GRAIN, FREEZE, RND PIT |
 | 05 | SAMPLE LAB | TOOL, AMOUNT | — |
 | 06 | ENVELOPES | ATTACK, DECAY, SUSTAIN, RELEASE | B: GLIDE, VELO, PITCH, OUT · C: M ATK, M DEC, M AMT, M TGT · D (TRANSIENT): ATTACK, SUSTAIN, TIME, OUT |
@@ -89,102 +112,104 @@ la tecla de cada nota, y LOOP en 03 C (SUSTAIN) decide si la nota se sostiene.
 | 16 | PHYSICS TRIGGER | TRIGGER, HITS, TIME, FALL | PITCH, JITTER |
 | 17 | BATCH + FIRE TEST | BATCH, COUNT, SPACE, GATE | B: RATE, POOL, ORDER · C: MATCH, TARGET |
 
-La cadena de audio (mono): ENGINE (la fuente de 03 o un chip) × ENV → RESONATOR → TRANSIENT → DESTROY → EQ → FILTER →
-OTT (PRE) → DELAY + FLANGER → REVERB → OTT (POST) → PRINT → SPACE → limitador → salida.
+The signal chain (mono): ENGINE (03's source or a chip) × ENV → RESONATOR → TRANSIENT → DESTROY → EQ → FILTER →
+OTT (PRE) → DELAY + FLANGER → REVERB → OTT (POST) → PRINT → SPACE → limiter → out.
 
-Lo que hace cada motor, las páginas 02 ASSETS B y C y lo que dibuja cada pantalla: [docs/MODULOS.md](docs/MODULOS.md).
+Every engine, PRINT, the macros and every screen in detail: [docs/MODULES.md](docs/MODULES.md).
 
 ## Panel
 
-Una sola regla: **cada control solo hace su trabajo; con SEL sostenido hace su segundo trabajo, el mismo en todas las
-páginas**. Un toque de SEL es la acción de la página (el pie de pantalla dice cuál). Si sostienes SEL sin tocar nada,
-el pie muestra los segundos trabajos uno tras otro, y al soltar no pasa nada.
+One rule: **each control does its own job; with SEL held it does its second job, the same on every page.** A tap of
+SEL is the page's action (the footer names it). Hold SEL without touching anything and the footer cycles through the
+second jobs; releasing does nothing.
 
-| Control | Solo | Con SEL sostenido |
+| Control | Alone | With SEL held |
 | --- | --- | --- |
-| Botones de grupo | su paso del trabajo; un toque: el siguiente juego de perillas (A→B→C→D→A); dos toques seguidos (< 300 ms): el siguiente módulo del botón | (lo mismo) |
-| **SELECT** | página anterior / siguiente (las 19) | juego de perillas A B C D de la página |
-| **K1..K4** | los parámetros de la página | lock / unlock de ese parámetro |
-| **ALGORITHM** | onda del oscilador | tema (EVA-01, 01 TEST, 02 PROD…) |
-| **PRESETS** | slot de sample | asset anterior / siguiente: se carga y suena (desde cualquier página) |
-| **PLAY** | un C4 sostenido | **STOP ALL**: detiene BATCH, FIRE TEST, PHYSICS, el barrido RTPC y toda nota |
-| **REC** | ☢ HAPPY ACCIDENT (en la familia de HA KIND) | **UNDO** |
-| **SAVE** | guardar sesión (con A y B, y el sample grabado); en **02 ASSETS C**, guardar el patch en el USER elegido | borrar todos los locks |
-| **OCT− / OCT+** | octava | **RESET** / **RANDOMIZE** el módulo de la página (en ASSETS: un asset al azar). **OCT−** otra vez antes de 1 s: **CLEAN ALL**, todos los parámetros de todas las páginas a su valor de fábrica, con lock o sin él; el slot de sample, el tema, los locks y A / B se quedan, y un **UNDO** lo regresa todo |
-| Teclas **F3..G5** | tocar (sostener = nota sostenida, monofónico, última nota gana, glide legato) | |
-| **SEL (toque)** | la acción de la página: **01** A: cargar y tocar el asset, B y C: un chip al azar · **02** REC ARM / STOP · **03** NEW SFX: un sonido nuevo del PRESET con el motor · **05** aplicar la herramienta · **13** C: tocar una pasada · **15** A: semilla nueva, B: guardar A, luego B · **16** tocar el patrón · **17** BATCH (A, C) o FIRE TEST (B) / detener · **02 ASSETS C**: cargar el USER elegido · las demás: aleatorizar el módulo (respeta locks) | |
+| Group buttons | one tap: the module's next knob set (A→B→C→D→A); two quick taps (< 300 ms): the group's next module | (the same) |
+| **SELECT** | previous / next page (all 19) | the page's knob set A B C D |
+| **K1..K4** | the page's parameters | lock / unlock that parameter |
+| **ALGORITHM** | oscillator wave | theme (EVA-01, 01 TEST, 02 PROD...) |
+| **PRESETS** | sample slot | previous / next asset: loaded and played (from any page) |
+| **PLAY** | a held C4 | **STOP ALL**: stops BATCH, FIRE TEST, PHYSICS, the RTPC sweep and every note |
+| **REC** | ☢ HAPPY ACCIDENT (within the HA KIND family) | **UNDO** |
+| **SAVE** | save the session (with A and B, and the recorded sample); on **02 ASSETS C**, save the patch to the chosen USER | clear all locks |
+| **OCT− / OCT+** | octave | **RESET** / **RANDOMIZE** the page's module (on ASSETS: a random asset). **OCT−** again within 1 s: **CLEAN ALL**, every parameter of every page to its factory value, locked or not; the sample slot, theme, locks and A / B stay, and an **UNDO** brings it all back |
+| Keys **F3..G5** | play (hold = sustained note, monophonic, last note wins, legato glide) | |
+| **SEL (tap)** | the page's action: **01** A: load and play the asset, B and C: a random chip sound · **02** REC ARM / STOP · **03** NEW SFX: a new sound of the PRESET on the engine · **05** apply the tool · **13** C: play a pass-by · **15** A: new seed, B: store A, then B · **16** play the pattern · **17** BATCH (A, C) or FIRE TEST (B) / stop · **02 ASSETS C**: load the chosen USER · the rest: randomize the module (locks respected) | |
 
-**FACTORY RESET:** prende el FM-1 con **SEL** presionado (o presiónalo en los primeros 3 s) y sostenlo 2 s: dice
-HOLD SEL: FACTORY RESET y luego FACTORY RESET. Todo como recién instalado: cada parámetro a su valor de fábrica
-(también el tema, el slot y las páginas ocultas), sin locks, sin A / B ni gesto, en la página 01, y eso queda guardado
-como sesión. Los samples grabados y los USER se quedan (un slot vuelve a su sonido con **05 SAMPLE LAB → FACTORY**).
-Soltar SEL antes, o tocar otro botón, lo cancela.
+**FACTORY RESET:** power on the FM-1 with **SEL** pressed (or press it within the first 3 s) and hold it for 2 s: the
+screen says HOLD SEL: FACTORY RESET, then FACTORY RESET. Everything as freshly installed: every parameter at its
+factory value (theme, slot and hidden pages too), no locks, no A / B or gesture, on page 01, saved as the session.
+Recorded samples and USER patches stay (a slot gets its factory sound back with **05 SAMPLE LAB → FACTORY**). Releasing
+SEL early, or pressing another button, cancels it.
 
-**Un inicio limpio:** desde la 1.9.9.2 los valores de fábrica no traen efectos: el filtro en BYPASS, el OTT en BYPASS,
-DLY MIX y REV MIX en 0. CLEAN ALL y FACTORY RESET dan un sonido seco; los assets ponen sus propios efectos.
-
-| Entrada | |
+| Input | |
 | --- | --- |
-| **MIDI in** | notas con velocity, pitch bend ±2, CC1 = MIX del LFO1, **CC11 = MORPH**, CC74 = FREQ del filtro, **CC16 / CC17 / CC18 = pad X / Y / tocar**, **CC19 = armar la grabación de gesto**, channel y poly pressure = aftertouch, CC123 = all notes off |
-| **SysEx** | `F0 7D 4E 37 cmd … F7`: samples desde `web/index.html` (HELLO, BEGIN slot largo, DATA μ-law en 7 bits, END guardar) y de vuelta (LEN: largo y nombre del slot activo; READ pos: 128 muestras de 16 bits). También el respaldo de la página (PGET / PPUT: la sesión y los USER) |
+| **MIDI in** | notes with velocity, pitch bend ±2, CC1 = LFO 1 MIX, **CC11 = MORPH**, CC74 = filter FREQ, **CC16 / CC17 / CC18 = pad X / Y / play**, **CC19 = arm gesture recording**, channel and poly pressure = aftertouch, CC123 = all notes off |
+| **SysEx** | `F0 7D 4E 37 cmd … F7`: samples from `web/index.html` (HELLO, BEGIN slot length, DATA μ-law in 7 bits, END save) and back (LEN: length and name of the active slot; READ pos: 128 16-bit samples), and the page's backup (PGET / PPUT: the session and the USER patches) |
 
-## La página web: Chaos Pad, samples y respaldo
+## The web page: Chaos Pad, samples and backup
 
-`web/index.html` (Web MIDI, sin instalar nada) tiene tres partes. **RESPALDO** guarda en un archivo `.nd07` tu sesión
-(como está en el FM-1, con A / B y los locks) y tus 8 USER, y los regresa (puedes escoger solo la sesión o solo los
-USER; un USER vacío en el archivo no borra nada). Las otras dos: **CHAOS PAD** (el pad XY a pantalla completa, una tira
-de presión y un teclado de 13 notas con velocity según dónde tocas) y **SAMPLES** (arrastras cualquier audio, se
-convierte a mono 22.05 kHz, lo escuchas tal como sonará y se manda a uno de los 8 slots por SysEx). El pad y la tira mueven
-parámetros solo cuando la página CHAOS PAD está a la vista (ver [Páginas escondidas](#páginas-escondidas)).
+`web/index.html` (Web MIDI, nothing to install) has three parts. **BACKUP** saves your session (as it is on the FM-1,
+with A / B and the locks) and your 8 USER patches to a `.nd07` file, and restores them (session only, USER only, or
+both; an empty USER in the file erases nothing). **CHAOS PAD**: a full-screen XY pad, a pressure strip and a 13-note
+keyboard with velocity by where you touch. **SAMPLES**: drop any audio file; it is converted to mono 22.05 kHz, you
+hear it exactly as it will sound, and it goes into one of the 8 slots over SysEx. The pad and the strip only move
+parameters while the CHAOS PAD page is shown (see [Hidden pages](#hidden-pages)).
 
-| | Cómo |
+| | How |
 | --- | --- |
-| **Android** (lo mejor) | Cable USB-C a USB-C (o adaptador OTG) del teléfono al FM-1. Abre la página en **Chrome**, CONECTAR, acepta el permiso MIDI. El pad XY, la tira de presión, el teclado y ● GESTO funcionan con el dedo; ⛶ = pantalla completa. |
-| **Computadora** | Chrome o Edge (Windows, Mac, Linux), cable USB normal. |
-| **iPhone / iPad** | Safari no tiene Web MIDI. Usa una app de MIDI con pad XY (TouchOSC, Lemur, MIDI Designer…) con un adaptador USB y mándale CC16, CC17 y CC18. |
-| **Inalámbrico** | El FM-1 no tiene Bluetooth ni WiFi usables en este firmware. Desde la computadora puedes rebotar: teléfono → (WiFi, p. ej. TouchOSC) → computadora → USB → FM-1. |
+| **Android** (best) | USB-C to USB-C cable (or OTG adapter) from the phone to the FM-1. Open the page in **Chrome**, CONNECT, allow MIDI. The XY pad, pressure strip, keyboard and ● GESTURE work with your finger; ⛶ = full screen. |
+| **Computer** | Chrome or Edge (Windows, Mac, Linux), a regular USB cable. |
+| **iPhone / iPad** | Safari has no Web MIDI. Use a MIDI app with an XY pad (TouchOSC, Lemur, MIDI Designer...) through a USB adapter and send CC16, CC17 and CC18. |
+| **Wireless** | The FM-1 has no usable Bluetooth or Wi-Fi in this firmware. You can bounce through a computer: phone → (Wi-Fi, e.g. TouchOSC) → computer → USB → FM-1. |
 
-La página necesita **https** o **localhost** (regla de los navegadores para MIDI): para probarla en tu computadora,
-`python3 -m http.server` y abre `localhost`. Para publicarla, ver [docs/DESARROLLO.md](docs/DESARROLLO.md).
+The page needs **https** or **localhost** (a browser rule for MIDI): to try it locally, run `python3 -m http.server`
+and open `localhost`. Publishing it: [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
 
-## Tus propios samples de fábrica
+## Your own factory samples
 
-Pon `01_NOMBRE.wav` … `08_NOMBRE.wav` en `samples/` (cualquier frecuencia, mono o estéreo, PCM 8/16/24-bit; NOMBRE
-hasta 8 letras), corre `python3 tools/gen_samples.py` y haz push. Se convierten a 22.05 kHz y 16 bits, máximo 1.48 s,
-y se guardan empacados sin pérdida (el script comprueba que se desempacan igual). Los sonidos afinados deben estar en
-C4. Los actuales se generan por síntesis y sus WAV están en `samples/` para escucharlos: **PUNCH**, METAL, ZAP,
-GLITCH, **SWORD**, VOX AH, BELL y DRONE.
+Put `01_NAME.wav` … `08_NAME.wav` in `samples/` (any rate, mono or stereo, 8/16/24-bit PCM; NAME up to 8 letters),
+run `python3 tools/gen_samples.py` and push. They are converted to 22.05 kHz 16-bit, up to 1.48 s, and packed without
+loss (the script checks they unpack to the same samples). Pitched sounds should sit on C4. The current ones are
+synthesized, and their WAVs are in `samples/` to listen to: **PUNCH**, METAL, ZAP, GLITCH, **SWORD**, VOX AH, BELL and
+DRONE.
 
-Un slot con un sample tuyo (grabado o importado) tapa al de fábrica hasta que lo regresas con **05 SAMPLE LAB →
-FACTORY**.
+A slot holding a sample of your own (recorded or imported) covers the factory one until you restore it with
+**05 SAMPLE LAB → FACTORY**.
 
-## Límites de esta versión
+## Limits of this version
 
-- **Monofónico:** una voz (YM2149, DMG y 2A03 reparten las teclas sostenidas en sus canales, como acorde). Polifonía
-  multiplicaría el costo de CPU; podría venir como modo paráfono de 2–4 voces.
-- **El FM-1 no tiene entrada de audio:** grabar = re-samplear su propia salida, o subir un archivo con `web/index.html`.
-  Audio en vivo de la computadora al FM-1 (USB audio de entrada) existe en otro firmware (zp12) pero ocupa el lugar
-  del USB audio de salida; queda como opción futura.
-- **Un solo núcleo:** el AC791N tiene dos; el motor cabe en uno (peor caso ~1790 instrucciones por muestra).
-- Samples a 22.05 kHz; las grabaciones del usuario se guardan en flash en 8-bit μ-law (1.48 s por slot). Los de
-  fábrica son 16-bit, empacados sin pérdida.
-- El BATCH se cronometra desde el loop principal: el inicio de cada golpe puede variar unos milisegundos (no afecta el
-  corte por silencios).
+- **Monophonic:** one voice (YM2149, DMG and 2A03 spread held keys over their channels as chords). Polyphony would
+  multiply the CPU cost; a 2–4 voice paraphonic mode may come later.
+- **The FM-1 has no audio input:** recording means resampling its own output, or uploading a file with
+  `web/index.html`.
+- **One core:** the AC791N has two; the engine fits in one (worst case ~1790 instructions per sample).
+- Samples at 22.05 kHz; your recordings are stored in flash as 8-bit μ-law (1.48 s per slot). The factory ones are
+  16-bit, packed without loss.
+- BATCH is timed from the main loop: each hit's start can move by a few milliseconds (the silence trimming is
+  unaffected).
 
-## Páginas escondidas
+## Hidden pages
 
-Hay dos páginas que no aparecen: **RTPC** (un valor del juego, barrido o a mano, sobre tres destinos con curva) y
-**CHAOS PAD + KEYS** (el pad XY por MIDI, la velocity de las teclas, el aftertouch y un gesto grabado). Se muestran con
-**SEL + LFO** y se esconden igual; la sesión lo recuerda. Escondidas no hacen nada (el pad, el gesto, el aftertouch y
-el RTPC dejan de mover parámetros); al mostrarlas, quedan en el botón LFO como 15 y 16, y las de SEQ se corren a 17–19.
+Two pages are hidden: **RTPC** (a game parameter, swept or by hand, over three targets with a curve) and
+**CHAOS PAD + KEYS** (the XY pad over MIDI, key velocity, aftertouch and a recorded gesture). **SEL + LFO** shows them
+and hides them again; the session remembers. While hidden they do nothing (the pad, the gesture, aftertouch and RTPC
+stop moving parameters); when shown, they sit on the LFO button as 15 and 16, and the SEQ pages move to 17–19.
 
-## Documentación
+## Documentation
 
-| Documento | Qué tiene |
+| Document | What's in it |
 | --- | --- |
-| [docs/MODULOS.md](docs/MODULOS.md) | cada motor (ENGINE A a D), PRINT, los macros, las páginas 02 ASSETS B y C, y lo que dibuja cada pantalla |
-| [docs/CHIPS.md](docs/CHIPS.md) | cómo suena cada chip, lo que hace ND-07 y de dónde salen los números |
-| [docs/GRABAR.md](docs/GRABAR.md) | cómo grabar el FM-1 para compararlo con el simulador |
-| [CHANGELOG.md](CHANGELOG.md) · [docs/HISTORIA.md](docs/HISTORIA.md) | lo que cambió en cada versión; lo anterior a la 1.9 está en la historia |
-| [docs/DESARROLLO.md](docs/DESARROLLO.md) | compilar y probar, el código, las reglas del chip, la CPU y cómo publicar |
-| [docs/dinghy/](docs/dinghy/DINGHY.md) | la plataforma Dinghy, en inglés: API, reglas del chip, SMK-37 y cómo hacer tu propio firmware |
+| [docs/MODULES.md](docs/MODULES.md) | every engine (ENGINE A to D), PRINT, the macros, 02 ASSETS B and C, and what each screen draws |
+| [docs/CHIPS.md](docs/CHIPS.md) | what makes each console chip sound the way it does, what ND-07 does and where the numbers come from |
+| [docs/RECORDING.md](docs/RECORDING.md) | how to record the FM-1 and compare it with the simulator or the real chips |
+| [CHANGELOG.md](CHANGELOG.md) · [docs/HISTORY.md](docs/HISTORY.md) | what changed in each version; before 1.9, the history |
+| [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) | building and testing, the code, the chip's rules, CPU and publishing |
+| [docs/dinghy/](docs/dinghy/DINGHY.md) | the Dinghy platform: API, chip rules, SMK-37 and making your own firmware |
+
+## Credits
+
+Built on [Dinghy](https://github.com/zvenson/dinghy) by zvenson. The installer page uses the SLOOP update protocol by
+Leo Kuroshita (GPL-3.0). Chip behavior follows the documentation and the measurement-based emulators listed in
+[docs/CHIPS.md](docs/CHIPS.md). ND-07 // MONOLITH by Ricardo Cervantes, GPL-3.0-only.

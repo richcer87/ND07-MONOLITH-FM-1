@@ -1,4 +1,4 @@
-# the reference take (docs/GRABAR.md): CLEAN ALL (SEL + OCT- twice: every knob at its default, no vibrato, no glide);
+# the reference take (docs/RECORDING.md): CLEAN ALL (SEL + OCT- twice: every knob at its default, no vibrato, no glide);
 # then 01 ENGINE A, each engine in turn (K1), C4 then C5, 1 s each, half a second apart. Record the FM-1 doing the
 # same; tools/compare.py --ref names the 14 notes
 # btn: 0 OCT-, 3 SEL; enc: 2 = K1

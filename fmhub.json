@@ -1,6 +1,8 @@
 {
-  "what": "ND-07 // MONOLITH: a sampler and synth for game-audio SFX design. Oscillators and 8 sample slots into a modal resonator, transient shaper, DESTROY, a resonant filter, grains, OTT, delay + flanger and a multiband reverb; HAPPY ACCIDENT, parameter locks, MORPH between two patches and BATCH variations. CHIP OSC: NES-style pulse, triangle and LFSR noise, the 60 Hz frame (sweep, arpeggio, 4-bit volume) and sfxr-style presets. A Chaos Pad from a phone or computer (Web MIDI) and sample import from the browser.",
-  "kinds": ["synth"],
+  "what": "ND-07 // MONOLITH: a pocket sound-design station for game audio. Seven engines: a synth with 15 waves, 8 sample slots, grains and layers, or a console's sound chip with its own arithmetic (YM2149, YM2612, SPC700, SCSP, DMG, 2A03). 19 game-audio assets and 8 USER patches; a modal resonator, transient shaper, DESTROY, 3-band EQ, resonant filter, OTT, delay + flanger, multiband reverb with SPACE and PRINT through the chip's own DAC. HAPPY ACCIDENT mutations, parameter locks, 16-step UNDO, MORPH, seeded VARIATION, PHYSICS triggers, BATCH and FIRE TEST. A Web MIDI page with a Chaos Pad, sample import and backup.",
+  "kinds": [
+    "synth"
+  ],
   "sounds": "own: the factory samples are synthesized by tools/gen_samples.py",
   "image": "assets/fmhub.png",
   "editor": "web/index.html"

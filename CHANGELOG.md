@@ -1,217 +1,147 @@
-# ND-07 // MONOLITH · FM-1 · historial de cambios
+# ND-07 // MONOLITH · FM-1 · Changelog
 
-## v1.9.9.8: limpieza
+## v1.9.9.9: English
 
-- **README reordenado:** arriba, "Lo que tienes que saber" con lo que hay que saber antes de instalar o usar el firmware.
-- **Desarrollo fuera del README:** pruebas, código, reglas del chip, CPU y cómo publicar pasan a `docs/DESARROLLO.md`.
-- **Dinghy:** su documentación (API, reglas, SMK-37, MAKE-IT-YOURS) pasa a `docs/dinghy/`.
-- **Se quita:** `docs/DUALCORE.md` (un plan que no se hizo) y un workflow duplicado de `.github` que no corría.
-- **MODULOS:** datos viejos corregidos: los pulsos y cuadradas van con BLEP, y el ladder del YM2612 es un hueco centrado.
-- **Código:** fuera lo que ya no se usaba (una función del arpegio que quedó sin llamar, dos tablas que nadie leía y
-  un generador al azar repetido); comentarios al día (la navegación, los macros de D a la
-  velocidad de cada máquina, el BLEP, los CC19 y CC123 en la lista MIDI). El sonido y las pantallas no cambian: los 30
-  scripts de prueba dan el mismo audio y las mismas capturas, byte por byte.
+- **The whole repository in English:** README, changelog, history, the module and chip references, recording and
+  development guides, the web page, the installer page and the Windows installer.
+- **README:** what the firmware does as a game-audio tool up front, a screen gallery (`assets/screens.png`), badges,
+  "Before you start" with the essentials, and credits.
+- **Docs renamed:** `docs/MODULES.md`, `docs/RECORDING.md`, `docs/HISTORY.md`, `docs/DEVELOPMENT.md`.
+- `fmhub.json`: the Hub listing describes the seven engines and the current feature set.
 
-## v1.9.9.7: SNES y Saturn arrancan con su propio sample
+## v1.9.9.8: cleanup
 
-- **Sin oscilador:** el SPC700 y el SCSP tocan el SAMPLE de 03 OSC & SAMPLE A a la tecla de cada nota, como los chips
-  reales. Con un golpe corto en 1-SHOT, cada tecla es un golpe: así sonaban muchos juegos con drums afinados por tecla.
-- **LOOP decide:** en 03 OSC & SAMPLE C, LOOP (1-SHOT, LOOP o SUSTAIN) manda si la nota se sostiene. SUSTAIN la repite
-  mientras tienes la tecla y luego suena hasta el final.
-- **Sample de arranque:** al elegir SPC700 o SCSP en 01 ENGINE A, si el SAMPLE es el PUNCH de fábrica (o el que puso
-  el otro de los dos), el motor pone el suyo. SPC700 → 6 VOX AH (un "ah" cantado) en SUSTAIN, que dura lo que la tecla,
-  con BRR y eco. SCSP → 7 BELL (campana FM) en 1-SHOT. Un sample tuyo o cualquier otro slot que hayas escogido se queda igual.
-- **Seno de respaldo:** el SCSP toca un seno solo cuando no hay ningún sample cargado.
+- **README reordered:** the top section is "What you need to know", covering what to read before installing or using the firmware.
+- **Development moved out of the README:** tests, code, chip rules, CPU and how to publish now live in `docs/DEVELOPMENT.md`.
+- **Dinghy:** its documentation (API, rules, SMK-37, MAKE-IT-YOURS) moves to `docs/dinghy/`.
+- **Removed:** `docs/DUALCORE.md` (a plan that was never built) and a duplicate workflow in `.github` that never ran.
+- **MODULES:** outdated data corrected: pulses and squares use BLEP, and the YM2612 ladder is a centered gap.
+- **Code:** removed what was no longer used (an arpeggio function that was never called, two tables nobody read, and a repeated random generator). Comments updated: navigation, the D macros at each machine's speed, BLEP, and CC19 and CC123 in the MIDI list. Sound and screens do not change: the 30 test scripts produce the same audio and the same screenshots, byte for byte.
 
-## v1.9.9.6: pulsos sin aliasing (2A03, DMG, YM2149)
+## v1.9.9.7: SNES and Saturn start with their own sample
 
-- **BLEP en los pulsos:** cada flanco cae donde le toca, como un escalón pasado por una tabla de 64 filas leída con
-  interpolación lineal (sinc con ventana, corte 0.40 fs, Kaiser 9; `tools/gen_nd07_tables.py`). Aplica a los pulsos del
-  2A03, del DMG y al tono del YM2149 (con MIXER TONE). Antes era un promedio de caja.
-- **2A03 después de la mezcla:** los pulsos se limitan después de la curva no lineal de la mezcla del NES, con un escalón
-  de la altura de esa curva. La consola dobla los pulsos antes de cualquier filtro, y esa curva tampoco agrega aliasing.
-- **Aliasing contra Furnace (NES):** con el pulso de 12.5 %, el aliasing inarmónico pasa de −27 a −56 dB en C5 y de −26 a
-  −58 dB en C6; Furnace da −55 y −58 dB. El armónico 8 del pulso queda en un cero real (−92 dB; antes −44 dB), como en
-  Furnace. En el simulador (C4 / C5): YM2149 −33 / −30 → −48 / −45 dB, DMG −33 / −30 → −58 / −57 dB, 2A03 −31 / −30 → −59 / −59 dB.
-- **Niveles y tono:** los niveles no cambian (dentro de 0.02 dB) y la energía por banda arriba de 4 kHz queda a 1–2 dB de
-  Furnace. El tono ya coincidía a 0.02 Hz: 522.71 Hz y 1045.41 Hz. Los demás motores son idénticos, byte por byte.
-- **Retardo:** esos pulsos salen 8 muestras (0.18 ms) más tarde.
+- **No oscillator:** the SPC700 and the SCSP play the SAMPLE from 03 OSC & SAMPLE A at the key of each note, as the real chips do. With a short hit in 1-SHOT, every key is a hit: this is how many games sounded with drums tuned per key.
+- **LOOP decides:** in 03 OSC & SAMPLE C, LOOP (1-SHOT, LOOP or SUSTAIN) decides whether a note holds. SUSTAIN repeats it while you hold the key, then plays to the end.
+- **Starting sample:** when you pick SPC700 or SCSP in 01 ENGINE A, if the SAMPLE is the factory PUNCH (or the one the other of the two set), the engine loads its own. SPC700 → 6 VOX AH (a sung "ah") in SUSTAIN, which lasts as long as the key, with BRR and echo. SCSP → 7 BELL (FM bell) in 1-SHOT. A sample of yours, or any other slot you chose, stays as it is.
+- **Backup sine:** the SCSP plays a sine only when no sample is loaded.
 
-## v1.9.9.5: navegación dentro del módulo
+## v1.9.9.6: pulses without aliasing (2A03, DMG, YM2149)
 
-- **Botones de grupo:** un toque pasa al siguiente juego de perillas del módulo (A → B → C → D → A). Antes, después del
-  último, pasaba al siguiente módulo del botón.
-- **Dos toques rápidos:** dos toques seguidos (menos de 300 ms) en el mismo botón van al siguiente módulo de su grupo,
-  empezando en A. Un módulo con un solo juego de perillas pasa al siguiente con un toque.
-- **Otro grupo:** un botón de otro grupo va a su primer módulo, en A. **SELECT** y **SEL + SELECT** no cambian.
-- La ayuda de SEL sostenido nombra el doble toque: "BUTTON x2: NEXT MODULE".
+- **BLEP on pulses:** each edge lands where it should, like a step run through a 64-row table read with linear interpolation (windowed sinc, 0.40 fs cutoff, Kaiser 9; `tools/gen_nd07_tables.py`). Applies to the pulses of the 2A03 and the DMG, and to the YM2149 tone (with MIXER TONE). Previously it was a box average.
+- **2A03 after the mix:** pulses are limited after the NES mixer's non-linear curve, with a step the height of that curve. The console bends the pulses before any filter, and that curve adds no aliasing either.
+- **Aliasing against Furnace (NES):** with the 12.5 % pulse, inharmonic aliasing drops from −27 to −56 dB at C5 and from −26 to −58 dB at C6; Furnace gives −55 and −58 dB. Harmonic 8 of the pulse now sits on a true zero (−92 dB; previously −44 dB), as in Furnace. In the simulator (C4 / C5): YM2149 −33 / −30 → −48 / −45 dB, DMG −33 / −30 → −58 / −57 dB, 2A03 −31 / −30 → −59 / −59 dB.
+- **Levels and tuning:** levels are unchanged (within 0.02 dB), and energy per band above 4 kHz is within 1–2 dB of Furnace. Tuning already matched to 0.02 Hz: 522.71 Hz and 1045.41 Hz. The other engines are identical, byte for byte.
+- **Delay:** those pulses come out 8 samples (0.18 ms) later.
 
-## v1.9.9.4: el LFO del YM2612 y la pantalla de USER
+## v1.9.9.5: navigation within the module
 
-- **CHIP LFO** (01 ENGINE, C, la cuarta perilla; solo con el YM2612): el LFO del chip como lo ponía un driver, en 8
-  ajustes: VIB S, VIB, VIB DEEP, TREM, VIB+TREM, SLOW WOW, BUZZ 48 y GROWL 72. Usa las 8 velocidades del chip (3.98 a
-  72.2 Hz), la profundidad de PMS en cents y la de AMS (1.4, 5.9, 11.8 dB) sobre las portadoras, con el triángulo en
-  escalones del chip. Con los demás motores la perilla dice "-". En OFF suena igual que antes, byte por byte.
-- Ocupa un lugar reservado de la sesión: las sesiones guardadas lo cargan en OFF.
-- **02 ASSETS C (USER)**: los 8 USER como un anillo de cartuchos visto desde arriba que gira hasta poner al frente el
-  elegido; octágonos con la inicial del motor donde hay un patch, rombos punteados donde está vacío; el del frente
-  respira. Abajo, su nombre y su motor.
+- **Group buttons:** one tap moves to the next knob set in the module (A → B → C → D → A). Previously, after the last set, it moved to the next module on the button.
+- **Double tap:** two quick taps (under 300 ms) on the same button go to the next module in its group, starting at A. A module with only one knob set moves to the next one on a single tap.
+- **Other group:** a button from another group goes to its first module, at A. **SELECT** and **SEL + SELECT** are unchanged.
+- The SEL hold help names the double tap: "BUTTON x2: NEXT MODULE".
 
-## v1.9.9.3: respaldo, DETUNE del chip y orden
+## v1.9.9.4: the YM2612 LFO and the USER screen
 
-- **RESPALDO** en la página web (`web/index.html`): exporta a un archivo `.nd07` la sesión (como está en el FM-1, con
-  A / B y los locks) y los 8 USER; lo importa de vuelta (la sesión, los USER o ambos; un USER vacío no borra nada). Por
-  SysEx: PGET, PPUT, PDATA, PEND; lo que entra se revisa (tamaño, marca, versión) antes de escribirse.
-- **DETUNE del YM2612 con la tabla DT1 del chip** (en lugar de cents): unos Hz según la nota, así que los graves baten
-  más lento que los agudos, como en el Mega Drive. En 10, 20 y 30, los DT1 1, 2 y 3. Con DT / CH3 en 0 suena igual que
-  antes, byte por byte.
-- La ayuda de SEL sostenido nombra los USER (02 C) y el FACTORY RESET (SEL al prender).
-- Orden en la documentación: el README es la guía rápida; cada motor y cada pantalla pasan a `docs/MODULOS.md`; lo
-  anterior a la 1.9 del historial, a `docs/HISTORIA.md`. `docs/GRABAR.md`: las tomas de referencia se comparan solo
-  entre la misma versión (desde la 1.9.9.2 el inicio es seco).
+- **CHIP LFO** (01 ENGINE, C, the fourth knob; YM2612 only): the chip's LFO as a driver would set it, in 8 settings: VIB S, VIB, VIB DEEP, TREM, VIB+TREM, SLOW WOW, BUZZ 48 and GROWL 72. It uses the chip's 8 speeds (3.98 to 72.2 Hz), the PMS depth in cents and the AMS depth (1.4, 5.9, 11.8 dB) on the carriers, with the triangle in the chip's steps. With other engines the knob reads "-". At OFF it sounds the same as before, byte for byte.
+- It takes a reserved slot in the session: saved sessions load it at OFF.
+- **02 ASSETS C (USER):** the 8 USERs as a ring of cartridges seen from above, which rotates until the chosen one is in front. Octagons show the engine's initial where there is a patch, and dotted diamonds mark empty slots. The one in front breathes. Below it, its name and its engine.
 
-## v1.9.9.2: FACTORY RESET, USER y un inicio limpio
+## v1.9.9.3: backup, YM2612 DETUNE and order
 
-- **FACTORY RESET:** SEL presionado al prender (o en los primeros 3 s), sostenido 2 s. Todo como recién instalado y
-  guardado así; los samples grabados y los USER se quedan. Soltar antes u otro botón lo cancela.
-- **02 ASSETS C, USER:** ocho patches tuyos. SAVE guarda ahí, SEL carga y toca (respeta locks, con UNDO). Cada uno
-  muestra su motor. Viven aparte de la sesión, en su propio lugar del flash.
-- **Un inicio limpio:** los valores de fábrica ya no traen filtro, OTT, delay ni reverb (antes REV MIX 18 %, DLY MIX
-  15 %, el filtro LP y el OTT). CLEAN ALL y FACTORY RESET suenan secos. Los assets no cambian: siempre ponían sus
-  efectos desde cero.
-- CLEAN ALL y el RESET de módulo no mueven el USER elegido.
-- Sesiones de la 1.9.3 a la 1.9.9.1: se cargan igual (prueba en `chips_test`). Pruebas nuevas: `user.txt` y
-  `reset.txt`.
+- **BACKUP** on the web page (`web/index.html`): exports the session to a `.nd07` file (as it is on the FM-1, with A / B and the locks) and the 8 USERs, and imports them back (the session, the USERs, or both; an empty USER does not erase anything). Via SysEx: PGET, PPUT, PDATA, PEND. Incoming data is checked (size, brand, version) before it is written.
+- **YM2612 DETUNE from the chip's DT1 table** (instead of cents): a few Hz depending on the note, so low notes beat more slowly than high ones, as on the Mega Drive. At 10, 20 and 30, DT1 values 1, 2 and 3. With DT / CH3 at 0 it sounds the same as before, byte for byte.
+- The SEL hold help names the USERs (02 C) and the FACTORY RESET (SEL at power-on).
+- Documentation order: the README is the quick guide; each engine and each screen moves to `docs/MODULES.md`; the changelog entries before 1.9 move to `docs/HISTORY.md`. `docs/RECORDING.md`: reference takes are compared only within the same version (since 1.9.9.2 the start is dry).
 
-## v1.9.9.1: DETUNE en el YM2612
+## v1.9.9.2: FACTORY RESET, USER and a clean start
 
-- **DT / CH3** (YM2612, B): de 1 a 30 es el **DETUNE**, cada operador unos cents fuera (hasta +12 / −8 / +4 cents a 30):
-  el coro de los metales y las cuerdas FM. Arriba de 30 es CH3 como antes (cada operador con su propio pitch). La
-  perilla dice "9 DT" o "45 %".
-- Las sesiones guardadas antes pasan CH3 al nuevo tramo y suenan igual (prueba en `tests/chips_test.c`).
-- RANDOM en el YM2612: la mitad sin DT / CH3, un tercio con DETUNE, el resto con CH3.
-- Un acorde de 3 notas en el YM2149 cuesta ~90 instrucciones más por muestra que una nota (medido con callgrind).
-- Las versiones ahora pueden ser X.Y.Z.W (`tools/build.py --release 1.9.9.1`).
-- Limpieza: los comentarios de `nd07.c` y `chips.c` nombran el 2A03, los acordes y el ritmo del driver por máquina.
+- **FACTORY RESET:** hold SEL at power-on (or within the first 3 s) for 2 s. Everything returns to a freshly installed state and is saved that way; recorded samples and USERs stay. Releasing early, or pressing another button, cancels it.
+- **02 ASSETS C, USER:** eight patches of yours. SAVE stores there, SEL loads and plays (it respects locks, with UNDO). Each one shows its engine. They live apart from the session, in their own place in flash.
+- **A clean start:** factory values no longer include a filter, OTT, delay or reverb (previously REV MIX 18 %, DLY MIX 15 %, the LP filter and the OTT). CLEAN ALL and FACTORY RESET sound dry. The assets are unchanged: they always set their effects from scratch.
+- CLEAN ALL and the module RESET do not move the selected USER.
+- Sessions from 1.9.3 to 1.9.9.1 load the same way (test in `chips_test`). New tests: `user.txt` and `reset.txt`.
 
-## v1.9.9: los chips, revisados contra sus fuentes
+## v1.9.9.1: DETUNE on the YM2612
 
-Revisión de cada chip contra las mediciones del hardware y los emuladores más precisos (MAME, Genesis Plus GX,
-Nuked-OPN2, snes_spc, gbdev, nesdev). Lo que se encontró, chip por chip y con fuentes, está en `docs/CHIPS.md`.
+- **DT / CH3** (YM2612, B): from 1 to 30 is the **DETUNE**, with each operator a few cents off (up to +12 / −8 / +4 cents at 30). This gives the chorus of brass and FM strings. Above 30 it is CH3 as before (each operator with its own pitch). The knob reads "9 DT" or "45 %".
+- Sessions saved earlier move CH3 into the new range and sound the same (test in `tests/chips_test.c`).
+- RANDOM on the YM2612: half without DT / CH3, a third with DETUNE, the rest with CH3.
+- A 3-note chord on the YM2149 costs about 90 more instructions per sample than a single note (measured with callgrind).
+- Versions can now be X.Y.Z.W (`tools/build.py --release 1.9.9.1`).
+- Cleanup: the comments in `nd07.c` and `chips.c` name the 2A03, the chords and the per-machine driver rhythm.
 
-- **YM2612:** el *ladder* del YM2612 discreto como se midió: +4 pasos de 9 bits de 0 para arriba y −3 abajo (antes un
-  solo paso). Las notas quietas y las colas suenan más ásperas, como en la consola. También en PRINT YM2612.
-- **YM2612:** el pasa-bajos del modelo 1 sube a ~6.1 kHz (antes ~3.9 kHz, el de placas posteriores): más brillo.
-- **Macros del driver al ritmo de cada máquina:** YM2149 a 50 Hz (el VBL del Atari ST), DMG a 59.73 Hz, 2A03 a 60.10
-  Hz; los demás siguen a 60. Los arpegios del YM suenan como en el ST.
-- **2A03:** el sweep del pulso 1 baja en complemento a uno (−c − 1), como el chip.
-- Ya estaban bien y se verificaron: el LFSR y la mezcla del YM2149, la tabla gaussiana, el BRR y el eco del S-DSP, el
-  capacitor de salida y el ruido del DMG, la mezcla no lineal y los filtros del 2A03.
+## v1.9.9: the chips, reviewed against their sources
 
-## v1.9.8: acordes en los chips
+Each chip was reviewed against hardware measurements and the most accurate emulators (MAME, Genesis Plus GX, Nuked-OPN2, snes_spc, gbdev, nesdev). What was found, chip by chip and with sources, is in `docs/CHIPS.md`.
 
-- **YM2149, DMG y 2A03 tocan acordes:** cada tecla sostenida toma un canal del chip, como en un tracker. La más nueva es
-  la voz (canal 1); las dos anteriores, la más reciente primero, los canales 2 y 3. YM2149: las tres cuadradas (en lugar
-  de CHORD). DMG: pulso 2, luego la onda (si WAVE está en OFF, toca la triangular a 50 %). 2A03: pulso 2, luego el
-  triángulo. Cada nota en la rejilla de periodos de su canal: el acorde desafina como en la consola.
-- Una sola envolvente para el acorde (la voz sigue siendo una). Con una tecla, nada cambia: las pruebas de una nota dan
-  el mismo audio, byte por byte, que la 1.9.7.
-- La pantalla A de cada chip enciende los canales que el acorde usa.
-- Prueba nueva: `tests/scripts/chord.txt` (C4, E4, G4 en cada uno).
+- **YM2612:** the ladder of the discrete YM2612 as measured: +4 steps of 9 bits from 0 upward and −3 downward (previously a single step). Quiet notes and tails sound harsher, as on the console. Also in PRINT YM2612.
+- **YM2612:** the model 1 low-pass rises to ~6.1 kHz (previously ~3.9 kHz, the one from later boards): more brightness.
+- **Driver macros at each machine's rate:** YM2149 at 50 Hz (the Atari ST VBL), DMG at 59.73 Hz, 2A03 at 60.10 Hz; the others stay at 60. YM arpeggios sound as they do on the ST.
+- **2A03:** the pulse 1 sweep goes down in one's complement (−c − 1), as the chip does.
+- Already correct and verified: the YM2149 LFSR and mix, the gaussian table, the BRR and echo of the S-DSP, the output capacitor and noise of the DMG, and the non-linear mix and filters of the 2A03.
 
-## v1.9.7: el código en partes
+## v1.9.8: chords on the chips
 
-- `firmware/src/nd07.c` (6,300 líneas) en diez partes en `firmware/src/nd07/`: parámetros, coeficientes, voz, chips,
-  cadena, acciones, pantalla, partes de pantalla, páginas y sesión. nd07.c las incluye en orden: sigue siendo una sola
-  unidad de compilación, así que nada cambia. Las 25 pruebas del simulador dan el mismo audio y las mismas pantallas,
-  byte por byte, que la 1.9.6.
-- La revisión de registros de `tools/build.py` y `tools/gen_screens_tour.py` leen también las partes.
+- **YM2149, DMG and 2A03 play chords:** each held key takes a chip channel, as in a tracker. The newest is the voice (channel 1); the two before it, newest first, take channels 2 and 3. YM2149: the three squares (instead of CHORD). DMG: pulse 2, then the wave (if WAVE is OFF, it plays the triangle at 50 %). 2A03: pulse 2, then the triangle. Each note sits on the period grid of its channel, so the chord detunes as it does on the console.
+- A single envelope for the chord (the voice is still one). With one key nothing changes: the single-note tests give the same audio, byte for byte, as 1.9.7.
+- The A screen of each chip lights the channels the chord uses.
+- New test: `tests/scripts/chord.txt` (C4, E4, G4 on each).
 
-## v1.9.6: dos pantallas nuevas y calibrar contra las grabaciones
+## v1.9.7: the code in parts
 
-- **10 RES MOD FILTER:** fuera la topografía. La curva como en una caja de filtro, con brillo abajo; el sonido en
-  columnas de puntos, encendidos donde pasa y apagados donde el filtro los corta; cuando la curva se mueve deja
-  fantasmas que se desvanecen (el barrido del LFO o de la envolvente se ve como un abanico); el pico es una manija que
-  vibra con RES.
-- **05 SAMPLE LAB:** fuera el anillo girando. El slot como una tira y la herramienta trabajándola en bucle: REVERSE la
-  voltea como carta, LOOP aprieta la región hasta los bordes, FADE IN / OUT cierran su cuña, HALF / DOUBLE la estiran o
-  la encogen, NORMALIZE la sube a escala completa, REVERT y FACTORY la rebobinan. El signo de la herramienta a la
-  izquierda; la cabeza que toca, encima.
+- `firmware/src/nd07.c` (6,300 lines) is split into ten parts in `firmware/src/nd07/`: parameters, coefficients, voice, chips, chain, actions, screen, screen parts, pages and session. nd07.c includes them in order, so it is still a single compilation unit and nothing changes. The 25 simulator tests give the same audio and the same screens, byte for byte, as 1.9.6.
+- The register review in `tools/build.py` and `tools/gen_screens_tour.py` now reads the parts too.
 
-- `tools/compare.py` alinea las dos tomas solo (por la envolvente de nivel) y empareja las notas por tiempo, no por
-  orden: una nota que se partió en dos ya no recorre las siguientes. El pitch es la mediana de cuadros de 100 ms y
-  dice cuánto se mueve (avisa si hay vibrato). Da la diferencia de ganancia general entre las tomas.
-- La toma de referencia (`ref.txt` y `docs/GRABAR.md`) empieza con **CLEAN ALL** en lugar del asset SYNTH: sin
-  vibrato ni glide, y sin perillas que mover a mano. 14 notas; las tomas de la 1.9.5 (15, con SYNTH) se siguen leyendo.
+## v1.9.6: two new screens and calibrating against recordings
 
-## v1.9.5: dos samples nuevos y CLEAN ALL
+- **10 RES MOD FILTER:** the topography is gone. The curve is drawn like a filter box, with brightness at the bottom. The sound is shown as columns of dots, lit where it passes and off where the filter cuts it. When the curve moves it leaves fading ghosts (an LFO or envelope sweep looks like a fan). The peak is a knob that vibrates with RES.
+- **05 SAMPLE LAB:** the spinning ring is gone. The slot is a strip, and the tool works it in a loop: REVERSE flips it like a card, LOOP squeezes the region to its edges, FADE IN / OUT close its wedge, HALF / DOUBLE stretch or shrink it, NORMALIZE raises it to full scale, and REVERT and FACTORY rewind it. The tool's sign is on the left and the playhead is on top.
+- `tools/compare.py` aligns the two takes by itself (by level envelope) and matches notes by time rather than by order, so a note that was split in two no longer shifts the ones after it. The pitch is the median of 100 ms frames and reports how much it moves (it warns if there is vibrato). It gives the overall gain difference between the takes.
+- The reference take (`ref.txt` and `docs/RECORDING.md`) starts with **CLEAN ALL** instead of the SYNTH asset: no vibrato or glide, and no knobs to move by hand. It has 14 notes; the 1.9.5 takes (15, with SYNTH) can still be read.
 
-- **Samples de fábrica:** el slot 1 es **PUNCH** (un golpe cuerpo a cuerpo: el cuerpo de 140 a 55 Hz, la palmada en
-  1.6 kHz y un chasquido encima) y el 5 es **SWORD** (el swish de una espada que sube y su "shing" metálico afinado en
-  C4, con raspón). Reemplazan a BOOM y WHOOSH; los demás suenan igual. Si tenías un sample tuyo en esos slots, sigue
-  ahí: **05 SAMPLE LAB → FACTORY** trae el nuevo.
-- **CLEAN ALL:** **SEL + OCT−** dos veces antes de 1 s. La primera resetea el módulo de la página (como siempre, y el
-  aviso dice "AGAIN: ALL"); la segunda manda todos los parámetros de todas las páginas a su valor de fábrica, con lock
-  o sin él, y detiene todo lo que suena. Se quedan el slot de sample, el tema, las páginas escondidas, los locks y A /
-  B. Un solo **SEL + REC** lo deshace todo. La ayuda de SEL sostenido lo muestra.
-- `docs/GRABAR.md`: la toma 1 con el slot 1 de fábrica (PUNCH) y el motor 2A03; la toma 2 con LFO 1 y GLIDE en 0, el
-  mismo duty en los dos lados y medio segundo entre notas.
-- Los motores suenan igual que en la 1.9.4.
+## v1.9.5: two new samples and CLEAN ALL
 
-## v1.9.4: la NES
+- **Factory samples:** slot 1 is **PUNCH** (a close-quarters hit: the body falls from 140 to 55 Hz, with the slap at 1.6 kHz and a click on top), and slot 5 is **SWORD** (the swish of a rising blade and its "shing" metallic ring tuned to C4, with a rasp). They replace BOOM and WHOOSH; the others sound the same. If you had your own sample in those slots, it stays there: **05 SAMPLE LAB → FACTORY** brings in the new one.
+- **CLEAN ALL:** **SEL + OCT−** twice within 1 s. The first press resets the module on the current page (as always, and the notice says "AGAIN: ALL"). The second sets every parameter on every page to its factory value, locked or not, and stops everything that is sounding. The sample slot, the theme, hidden pages, locks and A / B are kept. A single **SEL + REC** undoes it all. The SEL hold help shows it.
+- `docs/RECORDING.md`: take 1 with factory slot 1 (PUNCH) and the 2A03 engine; take 2 with LFO 1 and GLIDE at 0, the same duty on both sides and half a second between notes.
+- The engines sound the same as in 1.9.4.
 
-- **ENGINE 2A03** (NES / Famicom): dos pulsos con su duty y su sweep, el triángulo de 32 pasos, el ruido de 15 bits
-  con sus 16 periodos y la envolvente por hardware a 240 Hz. La nota cae en el periodo de 11 bits del chip (un C7
-  suena 14 cents arriba, como en la consola).
-- La **mezcla no lineal** de la NES (nesdev): pulsos por un lado, triángulo y ruido por otro; no suman derecho.
-- **OUT:** los filtros de la NES (90 y 440 Hz abajo, 14 kHz arriba) o los de la Famicom (37 Hz).
-- **PRINT DMC:** el canal delta de 7 bits a sus 16 velocidades.
-- Los macros de D sirven con el 2A03: TIMBRE es el duty, solo triángulo o el ruido largo / corto.
-- Los demás motores suenan igual que en la 1.9.3.
+## v1.9.4: the NES
 
-## v1.9.3: los macros del driver
+- **ENGINE 2A03** (NES / Famicom): two pulses with duty and sweep, the 32-step triangle, the 15-bit noise with its 16 periods, and the hardware envelope at 240 Hz. The note lands on the chip's 11-bit period (a C7 sounds 14 cents sharp, as on the console).
+- The NES's **non-linear mix** (nesdev): pulses on one side, triangle and noise on the other. They do not add linearly.
+- **OUT:** the NES filters (90 and 440 Hz down, 14 kHz up) or the Famicom's (37 Hz).
+- **PRINT DMC:** the 7-bit delta channel at its 16 rates.
+- The D macros work with the 2A03: TIMBRE is the duty, or triangle only, or long / short noise.
+- The other engines sound the same as in 1.9.3.
 
-- **ENGINE D es el editor de macros**, cuadro por cuadro a 60 Hz: VOL, PITCH y TIMBRE de 16 pasos cada uno, con su
-  largo (una vez o en loop), y SWEEP. K1 el macro, K2 el paso, K3 el valor, K4 el largo; la pantalla los dibuja como
-  barras y marca el paso que suena.
-- **TIMBRE** es de cada motor: el duty o el ruido (DMG y las ondas CHIP de ND07), el MIXER (YM2149), el nivel de los
-  moduladores en pasos de 3 dB (YM2612).
-- ARP y STEPS ya no son perillas: son macros. Las sesiones anteriores, los assets y los NEW SFX los convierten solos
-  (el mismo arpegio, el mismo paso de volumen); STEPS a 30 y 15 Hz queda a 60 Hz.
-- El formato de la sesión crece (los macros se guardan); las de la 1.6 a la 1.9.2 se cargan.
+## v1.9.3: the driver macros
 
-## v1.9.2: medir contra lo real
+- **ENGINE D is the macro editor**, one frame at a time at 60 Hz: VOL, PITCH and TIMBRE, 16 steps each, with their length (once or looping), plus SWEEP. K1 selects the macro, K2 the step, K3 the value and K4 the length. The screen draws them as bars and marks the step that is playing.
+- **TIMBRE** depends on the engine: the duty or the noise (DMG and the ND07 CHIP waves), the MIXER (YM2149), and the modulator level in 3 dB steps (YM2612).
+- ARP and STEPS are no longer knobs; they are macros. Earlier sessions, assets and NEW SFX convert themselves (the same arpeggio, the same volume step). STEPS at 30 and 15 Hz becomes 60 Hz.
+- The session format grows (macros are saved). Sessions from 1.6 to 1.9.2 still load.
 
-- `tools/compare.py`: dos grabaciones de las mismas notas, lado a lado. Encuentra las notas solo (sirve para una
-  toma tocada a mano) y dice por cada par el tono en cents, el nivel, el brillo, los armónicos 1 a 8, el ruido, el
-  ataque y el decaimiento; marca lo que se separa y puede dibujar los espectros.
-- `tests/scripts/ref.txt`: la toma de referencia (SYNTH, luego cada motor en C4 y C5), igual en el simulador y en
-  el FM-1. `docs/GRABAR.md`: cómo grabarla con el SSL2 y Reaper, y la toma contra los chips de verdad.
-- Sin cambios de sonido.
+## v1.9.2: measuring against the real thing
 
-## v1.9.1: lo que pasaba después del chip
+- `tools/compare.py`: two recordings of the same notes, side by side. It finds the notes by itself (useful for a take played by hand) and reports, for each pair, the pitch in cents, the level, brightness, harmonics 1 to 8, noise, attack and decay. It flags what differs and can draw the spectra.
+- `tests/scripts/ref.txt`: the reference take (SYNTH, then each engine at C4 and C5), identical on the simulator and the FM-1. `docs/RECORDING.md` explains how to record it with the SSL2 and Reaper, and holds the take against the real chips.
+- No sound changes.
 
-- **YM2149:** las tres salidas amarradas, como en el Atari ST y el MSX: una red de resistencias (el modelo de MAME,
-  con los resistores medidos), no una suma. Tres canales arriba dan 1.89 veces uno; el acorde y los *digi-drums* se
-  aprietan como en el ST.
-- **YM2612:** la envolvente de la nota viaja dentro del chip como atenuación de los portadores, así que una nota que
-  se apaga pasa por el DAC de 9 bits y su *ladder* como en la consola; después, el pasa-bajos del Mega Drive modelo
-  1 (~3.9 kHz, el de Genesis Plus GX).
-- **SPC700:** el S-DSP a sus 32 kHz (cada muestra calculada y sostenida), el eco a 32 kHz con el FIR en el orden del
-  hardware y su redondeo, y el filtro de salida del SNES (dos polos a 16 kHz). El eco llega ahora a 512 ms.
-- **PRINT:** los mismos filtros de salida, con el del Mega Drive corregido (antes ~6.4 kHz).
-- `tests/chips_test.c`: la red del YM2149, los dos filtros y la atenuación del YM2612.
-- Con ENGINE ND07, el sonido idéntico al de la 1.9.
+## v1.9.1: what happens after the chip
 
-## v1.9: 01 ENGINE sin repeticiones
+- **YM2149:** the three outputs are tied together, as on the Atari ST and MSX: a resistor network (MAME's model, with measured resistors), not a sum. Three channels together give 1.89 times one; chords and *digi-drums* tighten as they do on the ST.
+- **YM2612:** the note envelope travels inside the chip as attenuation of the carriers, so a note that fades passes through the 9-bit DAC and its ladder, as on the console. After that comes the Mega Drive model 1 low-pass (~3.9 kHz, the one from Genesis Plus GX).
+- **SPC700:** the S-DSP runs at its 32 kHz (each sample computed and held), the echo runs at 32 kHz with the FIR in hardware order and its rounding, and the SNES output filter is two poles at 16 kHz. Echo now reaches 512 ms.
+- **PRINT:** the same output filters, with the Mega Drive's corrected (previously ~6.4 kHz).
+- `tests/chips_test.c`: the YM2149 network, the two filters and the YM2612 attenuation.
+- With ENGINE ND07, the sound is identical to 1.9.
 
-- Cada cosa del chip en un solo lugar: el chip en K1, su consola arriba de la pantalla, sus perillas en A y B, su DAC
-  en C, el driver en D. Fuera el nombre repetido en la pantalla, los cartuchos de chips y la etiqueta del motor en el
-  driver.
-- **PRINT ya no escoge chip:** imprime por el DAC del motor. Sus perillas son PRINT (la mezcla, 0 % = apagado), RATE
-  y GRIT.
-- **Con ND07 la página tiene dos juegos:** A, con la onda o el sample de 03 tal cual suena, y el driver (B). No quedan
-  juegos vacíos.
-- Las sesiones anteriores se cargan; un PRINT que estaba apagado sigue apagado. Sin cambios de sonido en las pruebas.
+## v1.9: 01 ENGINE without repetition
 
-Lo anterior (v0.4 a v1.8) está en [docs/HISTORIA.md](docs/HISTORIA.md).
+- Each thing about the chip is in one place: the chip on K1, its console above the screen, its knobs on A and B, its DAC on C, and the driver on D. Removed the repeated name on the screen, the chip cartridges and the engine label in the driver.
+- **PRINT no longer picks a chip:** it prints through the engine's DAC. Its knobs are PRINT (the mix, 0 % = off), RATE and GRIT.
+- **With ND07 the page has two sets:** A, with the wave or the sample from 03 as it sounds, and the driver (B). No empty sets remain.
+- Earlier sessions load, and a PRINT that was off stays off. No sound changes in the tests.
+
+Earlier versions (v0.4 to v1.8) are in [docs/HISTORY.md](docs/HISTORY.md).

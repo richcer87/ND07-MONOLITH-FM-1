@@ -5,11 +5,11 @@ rem   Drag a .fwsc onto this file: installs that one.
 rem Needs Python 3 (python.org); the first time it installs mido and python-rtmidi. Keep it next to fm1_install.py.
 setlocal
 cd /d "%~dp0"
-title ND-07 // MONOLITH - instalador
+title ND-07 // MONOLITH - installer
 set "URL=https://richcer87.github.io/ND07-MONOLITH-FM-1/fw/nd07.fwsc"
 set "PKG=%~1"
 if not "%PKG%"=="" goto have_pkg
-echo Descargando la ultima compilacion...
+echo Downloading the latest build...
 set "PKG=%TEMP%\nd07-latest.fwsc"
 powershell -NoProfile -Command "try { Invoke-WebRequest -UseBasicParsing '%URL%' -OutFile '%PKG%' } catch { exit 1 }"
 if errorlevel 1 goto no_download
@@ -20,23 +20,23 @@ if not defined PY where python >nul 2>nul && set "PY=python"
 if not defined PY goto no_python
 %PY% -c "import mido, rtmidi" >nul 2>nul
 if errorlevel 1 (
-  echo Instalando mido y python-rtmidi ^(solo la primera vez^)...
+  echo Installing mido and python-rtmidi ^(first time only^)...
   %PY% -m pip install --user --quiet mido python-rtmidi
 )
 echo.
-echo Conecta el FM-1 por USB y cierra REAPER u otros programas MIDI.
+echo Connect the FM-1 via USB and close REAPER or other MIDI programs.
 echo.
 %PY% "%~dp0fm1_install.py" "%PKG%"
 echo.
 pause
 exit /b
 :no_download
-echo No pude descargar la ultima compilacion (%URL%).
-echo Arrastra un archivo .fwsc sobre este instalador, o usa la pagina install.html.
+echo Could not download the latest build (%URL%).
+echo Drag a .fwsc file onto this installer, or use the install.html page.
 pause
 exit /b 1
 :no_python
-echo No encontre Python. Instalalo desde https://www.python.org (marca "Add python.exe to PATH") y vuelve a intentar.
-echo O usa la pagina del instalador en Chrome: https://richcer87.github.io/ND07-MONOLITH-FM-1/install.html
+echo Python was not found. Install it from https://www.python.org (check "Add python.exe to PATH") and try again.
+echo Or use the installer page in Chrome: https://richcer87.github.io/ND07-MONOLITH-FM-1/install.html
 pause
 exit /b 1

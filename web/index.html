@@ -3,7 +3,7 @@
 <!-- ND-07 // MONOLITH (FM-1): CHAOS PAD and SAMPLE IMPORT over Web MIDI. One file, no build, no server code:
      open it from GitHub Pages (or any https / localhost) in Chrome or Edge on a computer, or Chrome on Android with the
      FM-1 on a USB-C OTG cable. iOS has no Web MIDI: use an XY app there (CC16 X, CC17 Y, CC18 touch). -->
-<html lang="es">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
@@ -46,23 +46,23 @@
 <header>
   <h1><b>ND-07</b> // MONOLITH</h1>
   <span class="led" id="led"></span>
-  <select id="port" title="Puerto MIDI"><option>—</option></select>
-  <button id="connect">CONECTAR</button>
+  <select id="port" title="MIDI port"><option>—</option></select>
+  <button id="connect">CONNECT</button>
 </header>
-<nav><button id="t-pad" class="on">CHAOS PAD</button><button id="t-smp">SAMPLES</button><button id="t-bk">RESPALDO</button></nav>
+<nav><button id="t-pad" class="on">CHAOS PAD</button><button id="t-smp">SAMPLES</button><button id="t-bk">BACKUP</button></nav>
 
 <section id="s-pad" class="show">
   <div class="row"><span class="lbl">MODO</span>
-    <button id="m-spring" class="on" title="Suelta: vuelve a como estaba">SPRING</button>
-    <button id="m-latch" title="Suelta: se queda">LATCH</button>
-    <button id="gest" title="Graba el próximo movimiento del pad en el FM-1: cada nota lo repite">● GESTO</button>
-    <button id="full" title="Pantalla completa">⛶</button></div>
-  <div class="lbl" id="padhint">El FM-1 decide qué mueve cada eje en su página 18 CHAOS PAD (X TGT, Y TGT). ● GESTO graba tu próximo movimiento: cada nota lo repite.</div>
+    <button id="m-spring" class="on" title="Release: returns to how it was">SPRING</button>
+    <button id="m-latch" title="Release: stays latched">LATCH</button>
+    <button id="gest" title="Records the next pad movement on the FM-1: each note repeats it">● GESTURE</button>
+    <button id="full" title="Full screen">⛶</button></div>
+  <div class="lbl" id="padhint">The FM-1 decides what moves each axis on its page 18 CHAOS PAD (X TGT, Y TGT). ● GESTURE records your next movement: each note repeats it.</div>
   <div id="pad"><div class="hx"></div><div class="hy"></div><div class="dot"></div><div class="read" id="padread">X 64  Y 64</div></div>
-  <div class="lbl">PRESIÓN (aftertouch → AT TGT)</div>
+  <div class="lbl">PRESSURE (aftertouch → AT TGT)</div>
   <div id="press"><div></div></div>
   <div class="row"><button id="oct-">OCT−</button><span id="octv" class="lbl">C3</span><button id="oct+">OCT+</button>
-    <span class="lbl">velocidad = altura del dedo en la tecla</span></div>
+    <span class="lbl">velocity = height of the finger on the key</span></div>
   <div id="keys"></div>
 </section>
 
@@ -71,26 +71,26 @@
     <span class="lbl">SLOT</span><select id="slot"></select></div>
   <canvas id="wave" width="1400" height="240"></canvas>
   <div class="row">
-    <label class="lbl"><input type="checkbox" id="trim" checked> recortar silencio</label>
-    <label class="lbl"><input type="checkbox" id="norm" checked> normalizar</label>
-    <label class="lbl"><input type="checkbox" id="save" checked> guardar en flash al terminar</label>
+    <label class="lbl"><input type="checkbox" id="trim" checked> trim silence</label>
+    <label class="lbl"><input type="checkbox" id="norm" checked> normalize</label>
+    <label class="lbl"><input type="checkbox" id="save" checked> save to flash when done</label>
   </div>
-  <div class="row"><button id="play" disabled>▶ ESCUCHAR (22.05 kHz μ-law)</button><button id="send" disabled>ENVIAR AL FM-1</button></div>
+  <div class="row"><button id="play" disabled>▶ LISTEN (22.05 kHz μ-law)</button><button id="send" disabled>SEND TO FM-1</button></div>
   <progress id="prog" max="1" value="0"></progress>
-  <div class="lbl" style="margin-top:6px">DEL FM-1 A LA COMPUTADORA: el slot activo tal como suena (una grabación, un BOUNCE, lo que hiciste en SAMPLE LAB o un sonido de fábrica), 16-bit a 22.05 kHz.</div>
-  <div class="row"><button id="dl" disabled>⇩ DESCARGAR EL SLOT (.wav)</button></div>
+  <div class="lbl" style="margin-top:6px">FM-1 TO COMPUTER: the active slot as it sounds (a recording, a BOUNCE, what you made in SAMPLE LAB, or a factory sound), 16-bit at 22.05 kHz.</div>
+  <div class="row"><button id="dl" disabled>⇩ DOWNLOAD THE SLOT (.wav)</button></div>
 </section>
 <section id="s-bk">
-  <div class="lbl">Tu sesión (como está ahora en el FM-1, con A / B y los locks) y tus 8 USER, en un archivo .nd07 en tu computadora. Útil antes de un FACTORY RESET o de actualizar, o para compartir patches. Los samples se respaldan aparte, en SAMPLES.</div>
-  <div class="row"><button id="bk-out" disabled>⇩ EXPORTAR (.nd07)</button></div>
-  <div class="row"><input type="file" id="bk-file" accept=".nd07,.json"><button id="bk-in" disabled>⇧ IMPORTAR AL FM-1</button></div>
-  <div class="row"><label class="lbl"><input type="checkbox" id="bk-ses" checked> la sesión</label>
-    <label class="lbl"><input type="checkbox" id="bk-usr" checked> los USER</label></div>
+  <div class="lbl">Your session (as it is now on the FM-1, with A / B and the locks) and your 8 USER slots, in a .nd07 file on your computer. Useful before a FACTORY RESET or an update, or to share patches. Samples are backed up separately, in SAMPLES.</div>
+  <div class="row"><button id="bk-out" disabled>⇩ EXPORT (.nd07)</button></div>
+  <div class="row"><input type="file" id="bk-file" accept=".nd07,.json"><button id="bk-in" disabled>⇧ IMPORT TO FM-1</button></div>
+  <div class="row"><label class="lbl"><input type="checkbox" id="bk-ses" checked> the session</label>
+    <label class="lbl"><input type="checkbox" id="bk-usr" checked> the USER slots</label></div>
   <progress id="bk-prog" max="1" value="0"></progress>
 </section>
 
-<div id="log">Conecta el FM-1 por USB y pulsa CONECTAR.</div>
-<footer>GPL-3.0-only · Chrome / Edge (PC, Mac, Linux) o Chrome Android + cable OTG · necesita https o localhost · iOS: sin Web MIDI</footer>
+<div id="log">Connect the FM-1 via USB and press CONNECT.</div>
+<footer>GPL-3.0-only · Chrome / Edge (PC, Mac, Linux) or Chrome Android + OTG cable · requires https or localhost · iOS: no Web MIDI</footer>
 
 <script>
 "use strict";
@@ -100,9 +100,9 @@ let midi = null, out = null, inp = null, maxLen = 32764, waiters = [];
 
 /* ---- MIDI */
 async function connect() {
-  if (!navigator.requestMIDIAccess) return say("Este navegador no tiene Web MIDI (iOS / Safari / Firefox antiguo). Usa Chrome o Edge.", "bad");
+  if (!navigator.requestMIDIAccess) return say("This browser has no Web MIDI (iOS / Safari / old Firefox). Use Chrome or Edge.", "bad");
   try { midi = await navigator.requestMIDIAccess({ sysex: true }); }
-  catch (e) { return say("Permiso MIDI denegado: " + e.message, "bad"); }
+  catch (e) { return say("MIDI permission denied: " + e.message, "bad"); }
   midi.onstatechange = listPorts; listPorts(); keepAwake();
 }
 function listPorts() {
@@ -122,7 +122,7 @@ function usePort(id) {
   $("send").disabled = !out || !mu;
   $("dl").disabled = !out;
   $("bk-out").disabled = !out; $("bk-in").disabled = !out || !$("bk-file").files.length;
-  if (out) { say("Conectado: " + out.name, "ok"); sx([1]).then(r => { maxLen = r.a; say(`Conectado: ${out.name} · ND-07 responde, un slot guarda ${(maxLen / 22050).toFixed(2)} s`, "ok"); }, () => {}); }
+  if (out) { say("Connected: " + out.name, "ok"); sx([1]).then(r => { maxLen = r.a; say(`Connected: ${out.name} · ND-07 responds, a slot holds ${(maxLen / 22050).toFixed(2)} s`, "ok"); }, () => {}); }
 }
 const send = b => out && out.send(b);
 function onMsg(e) {
@@ -135,9 +135,9 @@ function onMsg(e) {
 /* one ND-07 SysEx message, its answer (or a timeout) */
 function sx(body, ms = 1500) {
   return new Promise((res, rej) => {
-    if (!out) return rej(new Error("sin puerto"));
-    const t = setTimeout(() => { waiters = waiters.filter(w => w !== f); rej(new Error("el FM-1 no responde (¿firmware ND-07?)")); }, ms);
-    const f = r => { clearTimeout(t); r.st ? rej(Object.assign(new Error("FM-1: error " + r.st + " " + ["", "está ocupado (grabando o recibiendo)", "largo o posición no válidos (o vacío)", "no hay envío en curso", "faltan datos", "comando desconocido (¿firmware anterior?)", "no se pudo escribir en flash"][r.st]), { st: r.st })) : res(r); };
+    if (!out) return rej(new Error("no port"));
+    const t = setTimeout(() => { waiters = waiters.filter(w => w !== f); rej(new Error("the FM-1 does not respond (ND-07 firmware?)")); }, ms);
+    const f = r => { clearTimeout(t); r.st ? rej(Object.assign(new Error("FM-1: error " + r.st + " " + ["", "is busy (recording or receiving)", "length or position invalid (or empty)", "no transfer in progress", "missing data", "unknown command (older firmware?)", "could not write to flash"][r.st]), { st: r.st })) : res(r); };
     waiters.push(f);
     out.send([0xF0, 0x7D, 0x4E, 0x37, ...body, 0xF7]);
   });
@@ -176,14 +176,14 @@ pad.onpointermove = e => { if (e.pointerId === ptr) padAt(e); };
 pad.onpointerup = pad.onpointercancel = e => {
   if (e.pointerId !== ptr) return; ptr = null;
   if (!latch || gest) { pad.classList.remove("touch"); send([0xB0, 18, 0]); }   /* (a gesture ends when the finger lifts) */
-  if (gest) { gest = false; $("gest").classList.remove("on"); $("padhint").textContent = "Gesto grabado: toca una nota en el FM-1. GESTURE (página 18, perillas B): OFF / 1-SHOT / LOOP."; }
+  if (gest) { gest = false; $("gest").classList.remove("on"); $("padhint").textContent = "Gesture recorded: play a note on the FM-1. GESTURE (page 18, B knobs): OFF / 1-SHOT / LOOP."; }
 };
 /* GESTURE REC: CC19 arms it on the FM-1; the next touch of the pad is recorded there until the finger lifts (4 s at most) */
 let gest = false;
 $("gest").onclick = () => {
   gest = !gest; $("gest").classList.toggle("on", gest); send([0xB0, 19, gest ? 127 : 0]);
   if (gest && pad.classList.contains("touch")) { pad.classList.remove("touch"); send([0xB0, 18, 0]); }
-  $("padhint").textContent = gest ? "Armado: mueve el dedo por el pad (hasta 4 s) y suéltalo." : "Grabación de gesto cancelada.";
+  $("padhint").textContent = gest ? "Armed: move your finger across the pad (up to 4 s) and release it." : "Gesture recording cancelled.";
 };
 $("full").onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen && document.documentElement.requestFullscreen().catch(() => {}); };
 /* the phone's screen stays on while the page is open */
@@ -247,9 +247,9 @@ async function load(file) {
     const f = Math.min(64, x.length - i), v = x[i] * g * (cut ? f / 64 : 1);   // a fade if it had to be cut
     pcm[i] = v; mu[i] = ulaw(Math.round(v * 32767));
   }
-  if (mu.length < 512) { mu = null; return say("Demasiado corto (mínimo ~23 ms).", "bad"); }
+  if (mu.length < 512) { mu = null; return say("Too short (minimum ~23 ms).", "bad"); }
   drawWave(); $("play").disabled = false; $("send").disabled = !out;
-  say(`${file.name}: ${(mu.length / 22050).toFixed(2)} s a 22.05 kHz${cut ? ` (recortado a ${(maxLen / 22050).toFixed(2)} s, lo que cabe en un slot)` : ""}`);
+  say(`${file.name}: ${(mu.length / 22050).toFixed(2)} s a 22.05 kHz${cut ? ` (trimmed to ${(maxLen / 22050).toFixed(2)} s, what fits in a slot)` : ""}`);
 }
 function drawWave() {
   const c = $("wave"), g = c.getContext("2d"), w = c.width, h = c.height;
@@ -258,7 +258,7 @@ function drawWave() {
   for (let i = 0; i < w; i++) { let lo = 0, hi = 0; for (let j = Math.floor(i * step); j < Math.floor((i + 1) * step); j++) { const v = ulawDec(mu[j]) / 32768; lo = Math.min(lo, v); hi = Math.max(hi, v); }
     g.fillRect(i, h / 2 - hi * h / 2, 1, Math.max(1, (hi - lo) * h / 2)); }
 }
-$("file").onchange = e => e.target.files[0] && load(e.target.files[0]).catch(err => say("No se pudo leer el audio: " + err.message, "bad"));
+$("file").onchange = e => e.target.files[0] && load(e.target.files[0]).catch(err => say("Could not read the audio: " + err.message, "bad"));
 $("play").onclick = () => {                     // what the FM-1 will hold: decoded back from mu-law
   const ac = new AudioContext({ sampleRate: 22050 }), b = ac.createBuffer(1, mu.length, 22050), d = b.getChannelData(0);
   for (let i = 0; i < mu.length; i++) d[i] = ulawDec(mu[i]) / 32768;
@@ -280,7 +280,7 @@ $("send").onclick = async () => {
       $("prog").value = r.a / n;
     }
     await sx([4, $("save").checked ? 1 : 0], 6000);   // (saving to flash takes a moment)
-    say(`Slot ${slot + 1} listo${$("save").checked ? " y guardado en flash" : " (pulsa SAVE en el FM-1 para guardarlo)"}.`, "ok");
+    say(`Slot ${slot + 1} ready${$("save").checked ? " and saved to flash" : " (press SAVE on the FM-1 to save it)"}.`, "ok");
   } catch (e) { say(e.message, "bad"); try { out && out.send([0xF0, 0x7D, 0x4E, 0x37, 5, 0xF7]); } catch (_) {} }
   $("send").disabled = false;
 };
@@ -309,13 +309,13 @@ $("dl").onclick = async () => {
     const a = document.createElement("a");
     a.href = URL.createObjectURL(wav16(pcm, 22050)); a.download = `ND07_${name}_${st}.wav`; document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-    mu = new Uint8Array(n); for (let i = 0; i < n; i++) mu[i] = ulaw(pcm[i]);   // (on the screen; ESCUCHAR plays it)
+    mu = new Uint8Array(n); for (let i = 0; i < n; i++) mu[i] = ulaw(pcm[i]);   // (on the screen; LISTEN plays it)
     drawWave(); $("play").disabled = false;
     say(`Descargado: ${a.download} (${(n / 22050).toFixed(2)} s).`, "ok");
   } catch (e) { say(e.message, "bad"); }
   $("dl").disabled = !out;
 };
-/* ---- RESPALDO: the session (item 8) and the USER saves (0..7) <-> a .nd07 file (JSON, base64 records).
+/* ---- BACKUP: the session (item 8) and the USER saves (0..7) <-> a .nd07 file (JSON, base64 records).
    PGET item off: a = the record's length, 128 bytes from off; PPUT item len, PDATA (packed), PEND */
 const b64 = a => btoa(String.fromCharCode(...a)), unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 async function pget(item) {
@@ -345,7 +345,7 @@ $("bk-out").onclick = async () => {
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([JSON.stringify(f, null, 1)], { type: "application/json" })); a.download = `ND07_respaldo_${st}.nd07`;
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-    say(`Respaldo guardado: ${a.download} (la sesión y ${f.user.filter(Boolean).length} USER).`, "ok");
+    say(`Backup saved: ${a.download} (the session and ${f.user.filter(Boolean).length} USER slots).`, "ok");
   } catch (e) { say(e.message, "bad"); }
   $("bk-out").disabled = !out;
 };
@@ -353,18 +353,18 @@ $("bk-file").onchange = () => { $("bk-in").disabled = !out || !$("bk-file").file
 $("bk-in").onclick = async () => {
   let f;
   try { f = JSON.parse(await $("bk-file").files[0].text()); if (f.format !== "ND07-BACKUP") throw 0; }
-  catch (e) { return say("Ese archivo no es un respaldo de ND-07 (.nd07).", "bad"); }
+  catch (e) { return say("This file is not an ND-07 backup (.nd07).", "bad"); }
   const ses = $("bk-ses").checked && f.session, us = $("bk-usr").checked ? f.user || [] : [];
-  const what = [ses ? "la sesión" : "", us.filter(Boolean).length ? `${us.filter(Boolean).length} USER` : ""].filter(Boolean).join(" y ");
-  if (!what) return say("Nada que importar (revisa las casillas).", "bad");
-  if (!confirm(`Esto reemplaza en el FM-1 ${what}. Los USER vacíos del archivo no borran nada. ¿Seguir?`)) return;
+  const what = [ses ? "the session" : "", us.filter(Boolean).length ? `${us.filter(Boolean).length} USER` : ""].filter(Boolean).join(" and ");
+  if (!what) return say("Nothing to import (check the boxes).", "bad");
+  if (!confirm(`This replaces ${what} on the FM-1. Empty USER slots in the file do not erase anything. Continue?`)) return;
   $("bk-in").disabled = true;
   try {
     let k = 0; const tot = us.filter(Boolean).length + (ses ? 1 : 0);
     for (let i = 0; i < 8 && i < us.length; i++) if (us[i]) { await pput(i, unb64(us[i])); $("bk-prog").value = ++k / tot; }
     if (ses) { await pput(8, unb64(f.session)); $("bk-prog").value = 1; }
-    say(`Importado al FM-1: ${what}.${ses ? " La sesión ya está cargada y guardada." : ""}`, "ok");
-  } catch (e) { say(e.message + (e.st === 2 ? " (¿un respaldo de otra versión?)" : ""), "bad"); }
+    say(`Imported to the FM-1: ${what}.${ses ? " The session is now loaded and saved." : ""}`, "ok");
+  } catch (e) { say(e.message + (e.st === 2 ? " (a backup from another version?)" : ""), "bad"); }
   $("bk-in").disabled = !out || !$("bk-file").files.length;
 };
 </script>
