@@ -13,7 +13,7 @@
 4201 btn 8
 4202 enc 0 -1
 4203 btn 11
-4204 btn 11
+4204 page 18 2   # (straight there: taps this quick are a double tap now)
 4500 enc 2 1
 4600 btn 3
 9000 shot

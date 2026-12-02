@@ -18,7 +18,7 @@
 2400 shot
 2600 keys 0
 # 01 SAMPLE: METAL, then MIX with the supersaw
-1950 btn 8
+1950 page 2 2   # (straight there: taps this quick are a double tap now)
 2800 enc 2 1
 2900 enc 6 1
 3000 keys 0x80
@@ -53,6 +53,7 @@
 8200 shot
 # 07 REVERB: big, bright lows
 8400 btn 2
+8450 btn 2   # (two quick taps: the next module)
 8500 enc 2 30
 8600 enc 3 15
 8700 enc 5 30
@@ -62,7 +63,7 @@
 # 08 LFO: LFO1 on pitch (vibrato), LFO2 sweeping the filter
 9800 btn 5
 9900 enc 4 40
-10000 btn 5
+10000 page 13 1   # (straight there: taps this quick are a double tap now)
 10100 enc 4 70
 10200 keys 0x80
 11000 shot

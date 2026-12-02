@@ -3,8 +3,8 @@
 1 btn 10
 2 enc 0 -1
 3 btn 8
-4 btn 8
-5 btn 8
+4 page 2 2   # (straight there: taps this quick are a double tap now)
+5 page 2 3   # (straight there: taps this quick are a double tap now)
 300 enc 2 2
 400 keys 1
 1200 shot

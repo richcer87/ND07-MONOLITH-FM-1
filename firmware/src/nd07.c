@@ -74,6 +74,7 @@ static int sense_led_ok(uint32_t col, uint32_t rowbit);
 #endif
 static int app_sysex(const uint8_t *p, uint32_t n);
 #define APP_SYSEX app_sysex
+#define APP_GOTO app_goto                       /* (the host tests' "page P S") */
 static void app_ota_show(uint32_t step, int32_t code);
 #define APP_OTA_SHOW app_ota_show                /* the update's own screen (platform.c: ota_show) */                     /* the web page's samples (web/index.html), before the updater sees them */
 #include "platform.c"

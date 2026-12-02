@@ -1,0 +1,15 @@
+# the group buttons: a tap steps the module's knob sets round (A B C D A), two quick taps (300 ms) its group's next module
+50 btn 2
+500 btn 2
+900 btn 2
+1300 btn 2
+1700 shot
+1800 btn 2
+1900 btn 2
+2400 shot
+2500 btn 8
+2600 btn 8
+3100 btn 8
+3200 btn 8
+3700 shot
+3800 end

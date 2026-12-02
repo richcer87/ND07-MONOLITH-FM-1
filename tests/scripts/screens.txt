@@ -5,98 +5,98 @@
 80 btn 8
 100 keys 0x80
 300 shot
-450 btn 8
+450 page 0 1
 700 shot
-850 btn 8
+850 page 1 0
 1100 shot
-1250 btn 8
+1250 page 1 1
 1500 shot
-1650 btn 8
+1650 page 1 2
 1900 shot
-2050 btn 8
+2050 page 2 0
 2300 shot
-2450 btn 8
+2450 page 2 1
 2700 shot
-2850 btn 8
+2850 page 2 2
 3100 shot
-3250 btn 8
+3250 page 2 3
 3500 shot
-3650 btn 10
+3650 page 3 0
 3900 shot
-4050 btn 10
+4050 page 3 1
 4300 shot
-4450 btn 10
+4450 page 4 0
 4700 shot
-4850 btn 4
+4850 page 5 0
 5100 shot
-5250 btn 4
+5250 page 5 1
 5500 shot
-5650 btn 4
+5650 page 5 2
 5900 shot
-6050 btn 4
+6050 page 5 3
 6300 shot
-6450 btn 6
+6450 page 6 0
 6700 shot
-6850 btn 6
+6850 page 6 1
 7100 shot
-7250 btn 6
+7250 page 7 0
 7500 shot
-7650 btn 6
+7650 page 7 1
 7900 shot
-8050 btn 6
+8050 page 8 0
 8300 shot
-8450 btn 6
+8450 page 8 1
 8700 shot
-8850 btn 6
+8850 page 9 0
 9100 shot
-9250 btn 6
+9250 page 9 1
 9500 shot
-9650 btn 7
+9650 page 10 0
 9900 shot
-10050 btn 7
+10050 page 10 1
 10300 shot
-10450 btn 7
+10450 page 10 2
 10700 shot
-10850 btn 7
+10850 page 10 3
 11100 shot
-11250 btn 2
+11250 page 11 0
 11500 shot
-11650 btn 2
+11650 page 11 1
 11900 shot
-12050 btn 2
+12050 page 12 0
 12300 shot
-12450 btn 2
+12450 page 12 1
 12700 shot
-12850 btn 2
+12850 page 12 2
 13100 shot
-13250 btn 5
+13250 page 13 0
 13500 shot
-13650 btn 5
+13650 page 13 1
 13900 shot
-14050 btn 5
+14050 page 14 0
 14300 shot
-14450 btn 5
+14450 page 14 1
 14700 shot
-14850 btn 5
+14850 page 14 2
 15100 shot
-15250 btn 5
+15250 page 15 0
 15500 shot
-15650 btn 5
+15650 page 15 1
 15900 shot
-16050 btn 5
+16050 page 15 2
 16300 shot
-16450 btn 11
+16450 page 16 0
 16700 shot
-16850 btn 11
+16850 page 16 1
 17100 shot
-17250 btn 11
+17250 page 17 0
 17500 shot
-17650 btn 11
+17650 page 17 1
 17900 shot
-18050 btn 11
+18050 page 18 0
 18300 shot
-18450 btn 11
+18450 page 18 1
 18700 shot
-18850 btn 11
+18850 page 18 2
 19100 shot
 19250 end

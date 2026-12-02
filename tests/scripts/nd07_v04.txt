@@ -27,9 +27,9 @@
 3300 shot
 # 07 TRANSIENT: ENV x4 (06 A, B, C, 07)
 3700 btn 4
-3701 btn 4
-3702 btn 4
-3703 btn 4
+3701 page 5 1   # (straight there: taps this quick are a double tap now)
+3702 page 5 2   # (straight there: taps this quick are a double tap now)
+3703 page 5 3   # (straight there: taps this quick are a double tap now)
 3900 enc 2 50
 4000 enc 3 -30
 4100 keys 0x80
@@ -49,7 +49,7 @@
 # 14 VARIATION + MORPH (SEQ): VARY 60 %; set B: STORE A (SEL), HAPPY ACCIDENT, STORE B (SEL), MORPH 50 %
 5900 btn 11
 5950 enc 2 20
-6000 btn 11
+6000 page 16 1   # (straight there: taps this quick are a double tap now)
 6150 btn 3
 6300 btn 13
 6650 btn 3

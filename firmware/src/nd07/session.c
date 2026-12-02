@@ -401,6 +401,12 @@ static void app_init(void)                      /* the session, the tables, the 
 #endif
 }
 static uint32_t grp_first(uint32_t k) { uint32_t q = 0; while (PAGE_GRP[q] != k || pg_hidden(q)) q++; return q; }
+#ifdef DINGHY_HOST
+static void app_goto(uint32_t pg, uint32_t sb)  /* (the host tests: straight to a page and knob set, "page P S") */
+{
+    if (pg < NPAGE) { page = (uint8_t)pg; sub = (uint8_t)(sb < nsub(pg) ? sb : 0u); boot_end = 0; ui_dirty = 0xFF; }
+}
+#endif
 static void secret_toggle(void)                 /* SEL + LFO: RTPC and the CHAOS PAD shown (and at work) or hidden again */
 {
     P[P_SECRET] = (int16_t)!P[P_SECRET];
@@ -414,6 +420,8 @@ static void app_main(void)
     uint32_t prev_keys = 0, t_vis = 0, t_knob = 0, t_meter = 0, sel_used = 0, sel_down = 0, kpend = 0, act, i;
     uint32_t rst_t = 0;                         /* (the last SEL + OCT-: a second one within 1 s is CLEAN ALL) */
     uint32_t t0, fr_t = 0, fr = 0;              /* (FACTORY RESET: SEL down in the first 3 s, held 2 s; fr: 1 armed, 2 done) */
+    uint32_t nav_t = 0;                         /* (the last tap that stepped a knob set: a second within 300 ms moves on) */
+    uint8_t nav_k = 0;
     uint16_t kpend_t[27] = {0};
     app_init();
     t0 = fm1_ms;
@@ -434,15 +442,17 @@ static void app_main(void)
             else if (fm1_ms - fr_t >= 2000u) { fr = 2; factory_reset(); sel_used = 1; }
         }
         for (k = 0; k < NGRP; k++)
-            if (b & (1u << GRP_BTN[k])) {           /* its modules in turn, each one's knob sets in turn */
+            if (b & (1u << GRP_BTN[k])) {           /* a tap: the module's next knob set, round (A B C D A); two taps
+                                                   quick (300 ms): the group's next module, from A; another group's
+                                                   button: its first module */
                 if (sel && GRP_BTN[k] == BTN_LFO) { secret_toggle(); sel_used = 1; continue; }
-                if (PAGE_GRP[page] != k) page = (uint8_t)grp_first(k), sub = 0;
-                else if (sub + 1u < nsub(page)) sub++;
-                else {
+                if (PAGE_GRP[page] != k) { page = (uint8_t)grp_first(k); sub = 0; nav_t = 0; }
+                else if ((nav_t && fm1_ms - nav_t < 300u && nav_k == k) || nsub(page) < 2u) {   /* (the second tap, or a
+                                                   module with one knob set: the next module, from A) */
                     uint32_t q = page + 1u;
                     while (q < NPAGE && PAGE_GRP[q] == k && pg_hidden(q)) q++;
-                    page = (uint8_t)(q < NPAGE && PAGE_GRP[q] == k ? q : grp_first(k)); sub = 0;
-                }
+                    page = (uint8_t)(q < NPAGE && PAGE_GRP[q] == k ? q : grp_first(k)); sub = 0; nav_t = 0;
+                } else { sub = (uint8_t)((sub + 1u) % nsub(page)); nav_t = fm1_ms ? fm1_ms : 1u; nav_k = (uint8_t)k; }
                 ui_dirty = 0xFF;
             }
         /* one rule on every page: a button alone does its job; with SEL held, its second job (the same everywhere):
@@ -476,11 +486,11 @@ static void app_main(void)
         }
         if (sel && sel_down && !sel_used && fr != 1u && fm1_ms - sel_t >= 700u + help_n * 900u) {   /* (not while it may be a
                                                    FACTORY RESET) */   /* SEL held: its second jobs, in turn */
-            static const char *const HELP[12] = {"SEL+K1..K4: LOCK", "SEL+REC: UNDO", "SEL+PLAY: STOP ALL", "SEL+OCT-: RESET MODULE",
+            static const char *const HELP[13] = {"SEL+K1..K4: LOCK", "SEL+REC: UNDO", "SEL+PLAY: STOP ALL", "SEL+OCT-: RESET MODULE",
                                                  "SEL+OCT- x2: CLEAN ALL", "SEL+OCT+: RANDOMIZE", "SEL+SAVE: UNLOCK ALL",
                                                  "SEL+SELECT: KNOB SET", "SEL+ALGORITHM: THEME", "SEL+PRESETS: ASSET",
-                                                 "02 C: SAVE/SEL = USER", "SEL AT START: RESET"};
-            say(HELP[help_n % 12u]); help_n++;
+                                                 "02 C: SAVE/SEL = USER", "SEL AT START: RESET", "BUTTON x2: NEXT MODULE"};
+            say(HELP[help_n % 13u]); help_n++;
         }
         /* encoders: alone, as printed (SELECT the page, ALGORITHM the wave, PRESETS the sample); with SEL held, a step
            further: SELECT the knob set (A B C D), ALGORITHM the look (theme), PRESETS the asset (loaded and played) */

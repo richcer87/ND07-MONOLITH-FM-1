@@ -1,5 +1,14 @@
 # ND-07 // MONOLITH · FM-1 · historial de cambios
 
+## v1.9.9.5: navegación dentro del módulo
+
+- **Botones de grupo:** un toque pasa al siguiente juego de perillas del módulo (A → B → C → D → A). Antes, después del
+  último, pasaba al siguiente módulo del botón.
+- **Dos toques rápidos:** dos toques seguidos (menos de 300 ms) en el mismo botón van al siguiente módulo de su grupo,
+  empezando en A. Un módulo con un solo juego de perillas pasa al siguiente con un toque.
+- **Otro grupo:** un botón de otro grupo va a su primer módulo, en A. **SELECT** y **SEL + SELECT** no cambian.
+- La ayuda de SEL sostenido nombra el doble toque: "BUTTON x2: NEXT MODULE".
+
 ## v1.9.9.4: el LFO del YM2612 y la pantalla de USER
 
 - **CHIP LFO** (01 ENGINE, C, la cuarta perilla; solo con el YM2612): el LFO del chip como lo ponía un driver, en 8

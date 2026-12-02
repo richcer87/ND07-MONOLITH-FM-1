@@ -8,8 +8,8 @@
 3600 shot
 4000 btn 2
 4001 enc 0 1
-4002 btn 2
-4003 btn 2
+4002 page 12 1   # (straight there: taps this quick are a double tap now)
+4003 page 12 2   # (straight there: taps this quick are a double tap now)
 4500 enc 4 30
 4600 enc 2 30
 4700 btn 3

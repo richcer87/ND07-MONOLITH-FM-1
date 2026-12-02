@@ -1,4 +1,4 @@
-# ND-07 // MONOLITH · FM-1 · v1.9.9.3
+# ND-07 // MONOLITH · FM-1 · v1.9.9.5
 
 Firmware para el **M-VAVE FM-1**: un sampler y sintetizador para diseñar efectos de sonido de videojuegos. Es la
 versión de bolsillo de la estación ND-07 // MONOLITH para REAPER, escrita en C entero para el chip JieLi AC79 (sin FPU).
@@ -12,7 +12,7 @@ Además: HAPPY ACCIDENT, locks de parámetros, 16 pasos de UNDO, FACTORY RESET y
 Construido sobre [Dinghy](https://github.com/zvenson/dinghy) (zvenson): USB, MIDI, actualizaciones, rescate USB,
 pantalla y flash. Licencia GPL-3.0-only.
 
-> **Estado: 1.9.9.3.** La 1.9.4 corre en un FM-1 (los siete motores, 3–16 % de CPU, y cinco de ellos medidos contra el
+> **Estado: 1.9.9.5.** La 1.9.4 corre en un FM-1 (los siete motores, 3–16 % de CPU, y cinco de ellos medidos contra el
 > simulador: el mismo tono y nivel); lo de después está probado en el simulador de host (audio WAV y capturas). El `.fwsc` se compila en
 > GitHub Actions con la toolchain de JieLi. Instalar firmware es bajo tu propio riesgo: el
 > [FM-1 Firmware Hub](https://thefirmwarehub.com) te regresa al firmware oficial, y mantener **OCT-** al encender entra
@@ -81,8 +81,10 @@ Settings → Pages → "Deploy from a branch", `main`, carpeta `/ (root)`, y áb
 
 ## El flujo de trabajo
 
-Cada botón es un paso. Presiónalo otra vez para el siguiente juego de perillas (A B C D) y, después del último, para
-la siguiente página del mismo botón. **SELECT** recorre las 19 páginas. Al encender estás en **01 ENGINE**: primero
+Cada botón de grupo (HOME, ENV, EDIT, GLO, FX, SEQ, LFO, ARP) es un paso. Un toque pasa al siguiente juego de perillas del
+módulo (A → B → C → D → A, sin salir del módulo). Dos toques seguidos, en menos de 300 ms, pasan al siguiente módulo de
+ese botón, empezando en A; un módulo con un solo juego de perillas pasa al siguiente con un toque. Un botón de otro grupo
+va al primer módulo de ese grupo, en A. **SELECT** recorre las 19 páginas. Al encender estás en **01 ENGINE**: primero
 escoges con qué se hace el sonido, luego el asset o el synth.
 
 | Paso | Botón | Páginas |
@@ -132,7 +134,7 @@ el pie muestra los segundos trabajos uno tras otro, y al soltar no pasa nada.
 
 | Control | Solo | Con SEL sostenido |
 | --- | --- | --- |
-| Botones de página | su paso del trabajo; otra vez: perillas A/B…, luego la siguiente página del botón | (lo mismo) |
+| Botones de grupo | su paso del trabajo; un toque: el siguiente juego de perillas (A→B→C→D→A); dos toques seguidos (< 300 ms): el siguiente módulo del botón | (lo mismo) |
 | **SELECT** | página anterior / siguiente (las 19) | juego de perillas A B C D de la página |
 | **K1..K4** | los parámetros de la página | lock / unlock de ese parámetro |
 | **ALGORITHM** | onda del oscilador | tema (EVA-01, 01 TEST, 02 PROD…) |
