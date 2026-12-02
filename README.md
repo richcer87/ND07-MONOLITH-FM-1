@@ -1,4 +1,4 @@
-# ND-07 // MONOLITH · FM-1 · v1.9.9.5
+# ND-07 // MONOLITH · FM-1 · v1.9.9.6
 
 Firmware para el **M-VAVE FM-1**: un sampler y sintetizador para diseñar efectos de sonido de videojuegos. Es la
 versión de bolsillo de la estación ND-07 // MONOLITH para REAPER, escrita en C entero para el chip JieLi AC79 (sin FPU).
@@ -12,7 +12,7 @@ Además: HAPPY ACCIDENT, locks de parámetros, 16 pasos de UNDO, FACTORY RESET y
 Construido sobre [Dinghy](https://github.com/zvenson/dinghy) (zvenson): USB, MIDI, actualizaciones, rescate USB,
 pantalla y flash. Licencia GPL-3.0-only.
 
-> **Estado: 1.9.9.5.** La 1.9.4 corre en un FM-1 (los siete motores, 3–16 % de CPU, y cinco de ellos medidos contra el
+> **Estado: 1.9.9.6.** La 1.9.4 corre en un FM-1 (los siete motores, 3–16 % de CPU, y cinco de ellos medidos contra el
 > simulador: el mismo tono y nivel); lo de después está probado en el simulador de host (audio WAV y capturas). El `.fwsc` se compila en
 > GitHub Actions con la toolchain de JieLi. Instalar firmware es bajo tu propio riesgo: el
 > [FM-1 Firmware Hub](https://thefirmwarehub.com) te regresa al firmware oficial, y mantener **OCT-** al encender entra

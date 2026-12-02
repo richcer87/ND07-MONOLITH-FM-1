@@ -327,6 +327,8 @@ static struct {
                                                    carriers: the envelope as their attenuation) */
     uint32_t csig, cmul[3];                     /* the chord it plays (chd_sig when it was read): each channel's ratio, Q16 */
     uint8_t nch, cp2, ctri, cwav;               /* (and which channels the chord turns on) */
+    int32_t bl[16];                             /* (the pulses, band-limited: the next 16 samples, chips.c bl_pulse) */
+    uint8_t bn;
 } EN;
 #define YM_CLK16 ((uint32_t)(125000ull * 4294967296ull / 44100ull >> 4))   /* (125 kHz as a phase step, / 16) */
 #define YM_N16 ((uint32_t)(125000ull * 65536ull / 44100ull))   /* (125 kHz as steps a sample, Q16) */
@@ -372,6 +374,7 @@ static void eng_coef(void)                      /* 01 ENGINE: the seven knobs, a
         for (k = 0; k < 7; k++) eva_big[P_E1 + k] = 0;   /* (new names, new values: their sizes again) */
         EN.hp_x = EN.hp_y = EN.lp = 0; EN.lv[0] = EN.lv[1] = EN.lv[2] = EN.lv[3] = 0;
         EN.qin = 0; EN.held = 0; EN.sz[0] = EN.sz[1] = EN.sz[2] = EN.sz[3] = 0;
+        for (k = 0; k < 16; k++) EN.bl[k] = 0;
     }
     K.eng = (uint8_t)g;
     switch (g) {

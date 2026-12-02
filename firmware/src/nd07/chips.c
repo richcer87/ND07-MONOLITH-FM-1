@@ -51,6 +51,41 @@ static int32_t box_hi(uint32_t a, uint32_t inc, uint32_t pw)   /* the part of th
     while ((inc >> s) > 0xFFFFu) s++;
     return (int32_t)(((m >> s) << 15) / ((inc >> s) | 1u));
 }
+/* The pulses band-limited (a BLEP): each edge where it falls, as a step through a windowed sinc (BLEP, from
+ * tools/gen_nd07_tables.py), so its alias stays some 50 dB down, as the console's own analog output and Furnace's take
+ * of the NES have it (the box above: some 26 dB; it would hiss and whistle on high notes). The engine's pulses add
+ * into one line, EN.bl, 8 samples late: bl_pulse each channel, then bl_take the sum */
+static uint32_t bl_frac(uint32_t num, uint32_t inc)   /* (where the edge falls in this sample, Q14: 64 rows of
+                                                   BLEP, 256 steps between two) */
+{
+    uint32_t s = 0, k;
+    while ((inc >> s) > 0x1FFFFu) s++;
+    k = ((num >> s) << 14) / ((inc >> s) | 1u);
+    return k >= 64u << 8 ? (64u << 8) - 1u : k;
+}
+static void bl_step(int32_t h, uint32_t k)      /* a step of h at k (bl_frac) */
+{
+    const int16_t *r = &BLEP[(k >> 8) * 16u];
+    int32_t f = (int32_t)(k & 255u);
+    uint32_t i;
+    for (i = 0; i < 16u; i++)
+        EN.bl[(EN.bn + i) & 15u] += (int32_t)(((int64_t)h * ((r[i] * (256 - f) + r[i + 16u] * f) >> 8)) >> 15);
+}
+static void bl_edge(int32_t h, uint32_t num, uint32_t inc) { bl_step(h, bl_frac(num, inc)); }   /* (num / inc in) */
+static void bl_pulse(uint32_t a, uint32_t inc, uint32_t pw, int32_t amp)   /* a pulse high below pw, phase a, on by inc */
+{
+    uint32_t r;
+    if (!pw || !inc) return;
+    if (a < pw) EN.bl[(EN.bn + 8u) & 15u] += amp;
+    r = 0u - a; if (r && r <= inc) bl_edge(amp, r, inc);   /* (its rise, at 0) */
+    r = pw - a; if (r && r <= inc) bl_edge(-amp, r, inc);  /* (its fall, at pw) */
+}
+static int32_t bl_take(void)                    /* (this sample's sum, and its place cleared for 16 on) */
+{
+    int32_t v = EN.bl[EN.bn & 15u];
+    EN.bl[EN.bn & 15u] = 0; EN.bn++;
+    return v;
+}
 /* The chip's chord: the other keys held, a channel each, as a tracker gives a channel its note. The voice stays one
  * (one envelope, the newest key on channel 1); the keys held before it, newest first, take channels 2 and 3. On the
  * chips with tone channels to give: YM2149 (its three tones), DMG (pulse 2, then the wave), 2A03 (pulse 2, then the
@@ -135,8 +170,9 @@ static int32_t eng_dmg(uint32_t inc)
     }
     if (K.d_zper && ++EN.zcnt >= K.d_zper) { EN.zcnt = 0; EN.vol[0] = (EN.vol[0] + 1) & 15; EN.vol[1] = (EN.vol[1] + 1) & 15; }
     a = EN.ph[0]; EN.ph[0] = a + EN.qout[0];
-    out += EN.vol[0] * box_hi(a, EN.qout[0], pw);
-    if (p2) { a = EN.ph[1]; EN.ph[1] = a + EN.qout[1]; out += EN.vol[1] * box_hi(a, EN.qout[1], pw); }
+    bl_pulse(a, EN.qout[0], pw, EN.vol[0] << 10);
+    if (p2) { a = EN.ph[1]; EN.ph[1] = a + EN.qout[1]; bl_pulse(a, EN.qout[1], pw, EN.vol[1] << 10); }
+    out += bl_take() << 5;                      /* (the two pulses, band-limited: vol x 2^15 as before) */
     if (wv && wsh < 4u) out += (DMG_W[wv - 1u][(EN.ph[2] += EN.qout[2]) >> 27] >> wsh) << 15;
     if (nv) {                                   /* the LFSR: 15 bits, or 7 (SHORT) */
         EN.nacc += EN.qn;
@@ -186,8 +222,31 @@ static int32_t eng_nes(uint32_t inc)           /* the NES's 2A03: two pulses, th
         }
     }
     a = EN.ph[0]; EN.ph[0] = a + EN.qout[0];
-    P = EN.mpos >= 9u && EN.qout[0] ? EN.vol[0] * box_hi((uint32_t)a, EN.qout[0], pw) : 0;   /* (a period under 9: silent) */
-    if (p2) { a = EN.ph[1]; EN.ph[1] = a + EN.qout[1]; P += EN.vol[1] * box_hi((uint32_t)a, EN.qout[1], pw); }
+    {   /* the pulses through the mixer's curve, then band-limited: each edge a step of the curve's own height (the
+           console's DAC bends them before anything filters, so the bend's harmonics fold no more than the edges') */
+        uint32_t ek[4], ne = 0, i, j, r, ia[2], aa[2], nc = 0;
+        int32_t ev[6], P0 = 0, Pc, ya, yb;     /* (ev: the two amplitudes, then the edges' steps) */
+        if (EN.mpos >= 9u && EN.qout[0]) { aa[nc] = (uint32_t)a; ia[nc] = EN.qout[0]; ev[0] = EN.vol[0] << 10; nc++; }   /* (a
+                                                   period under 9: silent) */
+        if (p2) { aa[nc] = EN.ph[1]; ia[nc] = EN.qout[1]; ev[nc ? 1 : 0] = EN.vol[1] << 10; EN.ph[1] += EN.qout[1]; nc++; }
+        for (i = 0; i < nc; i++) {
+            int32_t v = ev[i];
+            if (!pw || !ia[i]) continue;
+            if (aa[i] < pw) P0 += v;
+            r = 0u - aa[i]; if (r && r <= ia[i]) { ek[ne] = bl_frac(r, ia[i]); ev[2u + ne] = v; ne++; }
+            r = pw - aa[i]; if (r && r <= ia[i]) { ek[ne] = bl_frac(r, ia[i]); ev[2u + ne] = -v; ne++; }
+        }
+        for (i = 1; i < ne; i++)                /* (in the order they fall) */
+            for (j = i; j > 0u && ek[j - 1u] > ek[j]; j--) { uint32_t t = ek[j]; int32_t u = ev[2u + j]; ek[j] = ek[j - 1u]; ev[2u + j] = ev[1u + j]; ek[j - 1u] = t; ev[1u + j] = u; }
+        ya = P0 * 6136 / ((8323072 + 100 * P0) >> 10);
+        EN.bl[(EN.bn + 8u) & 15u] += ya;
+        for (i = 0, Pc = P0; i < ne; i++) {
+            Pc += ev[2u + i];
+            yb = Pc * 6136 / ((8323072 + 100 * Pc) >> 10);
+            bl_step(yb - ya, ek[i]); ya = yb;
+        }
+        P = bl_take();                          /* (the pulses' share of the mix, band-limited) */
+    }
     tv = 0;
     if (tri) { uint32_t st = (EN.ph[2] += EN.qout[2]) >> 27; tv = (int32_t)(st < 16u ? 15u - st : st - 16u); }
     X = tv * 2039;
@@ -198,8 +257,7 @@ static int32_t eng_nes(uint32_t inc)           /* the NES's 2A03: two pulses, th
         if (!(EN.lfsr & 1u)) X += EN.vol[2] * 1371;
     }
     /* the mixer, as the NES's DACs add (nesdev): pulses 95.88 / (8128 / p + 100), the rest 159.79 / (1 / x + 100) */
-    P >>= 5;
-    y = P * 6136 / ((8323072 + 100 * P) >> 10) + X * 2560 / ((16777216 + 100 * X) >> 12);
+    y = P + X * 2560 / ((16777216 + 100 * X) >> 12);
     y = y * 5 >> 1;                             /* (one pulse at 15: about as loud as the other engines) */
     /* its output: high-passes at 90 and 440 Hz and a low-pass at 14 kHz (the NES); the Famicom: 37 Hz and 14 kHz */
     k = y - EN.hp_x; EN.hp_x = y; EN.hp_y = (int32_t)(((int64_t)(EN.hp_y + k) * (K.n_fc ? 32596 : 32351)) >> 15); y = EN.hp_y;
@@ -245,19 +303,24 @@ static int32_t eng_ym(uint32_t inc, uint32_t step)
         uint32_t a0 = EN.ph[k];
         int32_t g, t;
         EN.ph[k] = a0 + EN.qout[k];
-        t = m >= 3u ? 32768 : box_hi(a0 ^ 0x80000000u, EN.qout[k], 0x80000000u);   /* (the tone high for its second half) */
-        if (m == 1u || m == 2u) t = EN.lfsr & 1u ? (m == 1u ? 32768 : t) : 0;
-        g = (int32_t)(((int64_t)(YM_G16[lvl] - YM_G16[0]) * t) >> 15);
+        g = YM_G16[lvl] - YM_G16[0];
         if (!k && K.y_sid) { EN.sph += inc + (inc >> 9); if (EN.sph >> 31) g -= (int32_t)(((int64_t)g * K.y_sid) >> 15); }   /* SID: gated near the tone */
-        out += g;
+        if (!m) { bl_pulse(a0 ^ 0x80000000u, EN.qout[k], 0x80000000u, g); continue; }   /* (TONE: band-limited, the tone
+                                                   high for its second half) */
+        t = m >= 3u ? 32768 : box_hi(a0 ^ 0x80000000u, EN.qout[k], 0x80000000u);
+        if (m == 1u || m == 2u) t = EN.lfsr & 1u ? (m == 1u ? 32768 : t) : 0;
+        out += (int32_t)(((int64_t)g * t) >> 15);
     }
+    out += bl_take();
     if (K.y_digi) {                             /* the sample, 4 bits, through a volume register */
         int32_t v = eng_smp(&EN.pos, step, 0);
         out += (int32_t)(((int64_t)(YM_G16[((uint32_t)(clampi(v, -32768, 32767) + 32768) >> 12) * 2u + 1u] - YM_G16[0]) * K.y_digi) >> 15);
     }
     /* the three outputs tied together, as on the Atari ST and the MSX: a resistor network, not a sum. Two channels
      * up come out 1.9 x one, not 2 x; it is why the ST's sample players needed their tables (MAME's model) */
-    out = (int32_t)(((((uint32_t)out * 16306u) >> 15) << 15) / (uint32_t)(YM_S0 + YM_G0 + out));
+    if (out < 0) out = (int32_t)(((out * 16306) >> 15) << 15) / (int32_t)(YM_S0 + YM_G0 + out);   /* (the band-limited
+                                                   edges ring a little under 0: the same curve, signed) */
+    else out = (int32_t)(((((uint32_t)out * 16306u) >> 15) << 15) / (uint32_t)(YM_S0 + YM_G0 + out));
     out = out * 1749 >> 8;                      /* (one channel at full: as loud as before) */
     EN.lv[0] = (int32_t)lvl;
     return dcblock((int32_t)(((int64_t)out * (EN.nch ? (int32_t)(51800u / nch) : K.y_g)) >> 15), &EN.hp_x, &EN.hp_y);

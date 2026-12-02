@@ -8,11 +8,13 @@ sale de oído. Para comparar contra el FM-1 de verdad está `docs/GRABAR.md` y `
 
 | Qué | El chip | ND-07 |
 |---|---|---|
-| Tono | contador de 12 bits a reloj / 8; la cuadrada cambia cada periodo: f = reloj / (16 · TP); TP 0 suena como 1 | igual, a 2 MHz (el ST); la nota cae en el periodo más cercano |
+| Tono | contador de 12 bits a reloj / 8; la cuadrada cambia cada periodo: f = reloj / (16 · TP); TP 0 suena como 1 | igual, a 2 MHz (el ST); la nota cae en el periodo más cercano; la cuadrada va con BLEP (abajo) |
 | Ruido | LFSR de 17 bits, entrada = bit 0 XOR bit 3, salida = bit 0 (verificado en AY-3-8910 y YM2149, MAME); avanza a la mitad del ritmo del tono: reloj / (16 · NP) | igual |
 | Volumen | 32 pasos logarítmicos en la envolvente (el AY tiene 16) | la tabla de 32 de MAME |
 | Mezcla | las tres salidas atadas con resistencias, no sumadas: dos canales salen 1.9 veces uno | el modelo de resistencias de MAME |
 | Driver | la música del ST corría en el VBL: 50 Hz (PAL); los archivos YM guardan un cuadro cada 882 muestras a 44.1 kHz | **1.9.9:** los macros a 50 Hz (antes 60) |
+
+**1.9.9.6:** la onda cuadrada del tono va con BLEP: cada flanco cae donde le toca, como un escalón pasado por una tabla de 64 filas con interpolación lineal. En la referencia del simulador (C4 / C5) el aliasing baja de −33 / −30 a −48 / −45 dB, y los niveles no cambian.
 
 ## YM2612 (Mega Drive / Genesis)
 
@@ -45,18 +47,20 @@ cambios en esta revisión.
 
 | Qué | El chip | ND-07 |
 |---|---|---|
-| Pulsos | 8 pasos por ciclo; duty 12.5 / 25 / 50 / 75 % (00000001, 10000001, 10000111, 01111110) | los anchos; los bordes donde caen, no en nuestras muestras |
+| Pulsos | 8 pasos por ciclo; duty 12.5 / 25 / 50 / 75 % (00000001, 10000001, 10000111, 01111110) | los anchos; los bordes caen donde deben y van con BLEP (band-limited) |
 | DAC | 4 bits por canal, 0 → −1.0 y 15 → +1.0 | unipolar por canal y el capacitor quita la DC |
 | Filtro | el capacitor de salida: factor 0.999958 por ciclo a 4 194 304 Hz en el DMG (0.998943 en GBC); a 44.1 kHz, ~0.996 | 32640 / 32768 = 0.9961: el del DMG |
 | Ruido | LFSR de 15 bits (o 7), bit 0 XOR bit 1; divisor 8, 16, 32 ... 112 desplazado | igual |
 | Driver | el VBL del Game Boy: 59.73 Hz | **1.9.9:** los macros a 59.73 Hz (738 muestras) |
 | No está | la carga y descarga de los DAC al prenderse (SameBoy aún las aproxima) | — |
 
+**1.9.9.6:** los pulsos van con BLEP (tabla de 64 filas, interpolación lineal). En la referencia del simulador (C4 / C5) el aliasing baja de −33 / −30 a −58 / −57 dB, y los niveles no cambian.
+
 ## 2A03 (NES / Famicom)
 
 | Qué | El chip | ND-07 |
 |---|---|---|
-| Pulsos | periodo de 11 bits, 16 · (t + 1) ciclos de CPU; t < 8 calla el canal | igual |
+| Pulsos | periodo de 11 bits, 16 · (t + 1) ciclos de CPU; t < 8 calla el canal | mismo periodo; los flancos van con BLEP, después de la curva de mezcla (abajo) |
 | Sweep | el pulso 1 resta en complemento a uno (−c − 1), el pulso 2 en complemento a dos (−c); un objetivo mayor que $7FF calla el canal | **1.9.9:** el pulso 1 resta −c − 1 (antes −c) |
 | Triángulo | 32 pasos de 4 bits, sin volumen | igual |
 | Ruido | LFSR de 15 bits, toma en el bit 1 o en el 6 (modo corto); 16 periodos NTSC | igual |
@@ -65,11 +69,27 @@ cambios en esta revisión.
 | Driver | NTSC: 60.10 Hz | **1.9.9:** los macros a 60.10 Hz (734 muestras) |
 | No está | el contador de longitud, el contador lineal del triángulo | — |
 
+**1.9.9.6:** los pulsos se limitan después de la curva no lineal de la mezcla del NES, con un escalón de la altura de esa curva: la consola dobla los pulsos antes de cualquier filtro, y esa curva tampoco agrega aliasing. En la referencia del simulador (C4 / C5) el aliasing baja de −31 / −30 a −59 / −59 dB, y los niveles no cambian.
+
 ## Lo que queda para después
 
 - YM2612: calcular a sus 53 267 Hz propios.
 - S-DSP: el ruido y las curvas de ADSR/GAIN.
 - Calibrar todo contra el FM-1 con las tomas de `docs/GRABAR.md`.
+
+## Referencias de Furnace
+
+- **NES (2A03):** pulso de 12.5 %, C5 y C6. El tono ya coincidía a 0.02 Hz (522.71 Hz y 1045.41 Hz, el periodo NTSC).
+  El aliasing inarmónico pasa de −27 a −56 dB en C5 y de −26 a −58 dB en C6; Furnace da −55 y −58 dB. El armónico 8 del
+  pulso de 12.5 % queda en −92 dB, un cero real como en Furnace (antes −44 dB). La energía por banda arriba de 4 kHz
+  queda a 1–2 dB de Furnace.
+- **YM2612 contra YM2610 (Neo Geo):** el piso de armónicos del *ladder* del YM2612 de Furnace queda en unos −52 dBFS en
+  el tercer armónico, contra la fundamental inicial de la nota en −10.6 dBFS: unos −41 dB por debajo. El nuestro queda
+  unos −43 dB por debajo de una fundamental a escala completa. Son iguales a unos 2 dB si el parche por defecto de
+  Furnace tiene la portadora cerca del nivel máximo, algo que la grabación sola no confirma. El YM2610 cae más allá de
+  −100 dB. No se cambió en esta revisión.
+- **SNES y GBA:** las tomas de Furnace salieron idénticas entre sí y con contenido hasta 20 kHz, algo que un SNES real
+  (DSP a 32 kHz) no puede producir. No se usaron.
 
 ## Fuentes
 
