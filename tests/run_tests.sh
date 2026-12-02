@@ -29,6 +29,7 @@ run "ND-07: 01 ENGINE: the six chips, a note each" sh tests/run_host.sh tests/sc
 run "ND-07: 01 ENGINE: a chord, a key a channel (YM2149, DMG, 2A03)" sh tests/run_host.sh tests/scripts/chord.txt
 run "ND-07: 02 ASSETS C: a patch into USER 3 and back" sh tests/run_host.sh tests/scripts/user.txt
 run "ND-07: the group buttons: a tap steps the knob sets round, two quick taps the next module" sh tests/run_host.sh tests/scripts/nav.txt
+run "ND-07: SPC700 and SCSP start on their own factory sample (VOX AH held, BELL)" sh tests/run_host.sh tests/scripts/intro.txt
 run "ND-07: FACTORY RESET: SEL held from the start" sh tests/run_host.sh tests/scripts/reset.txt
 run "ND-07: VARIATION keys, the seeded hits" sh tests/run_host.sh tests/scripts/variation.txt
 run "ND-07: SUSTAIN loop, START > LOOP > STOP" sh tests/run_host.sh tests/scripts/sustain.txt
