@@ -1,6 +1,6 @@
 # Los chips: qué los hace sonar como suenan
 
-Notas de la revisión de la 1.9.9. Para cada chip: lo que define su sonido según las mediciones del hardware y los
+Notas de la revisión de la 1.9.9 en adelante. Para cada chip: lo que define su sonido según las mediciones del hardware y los
 emuladores más precisos, lo que hace ND-07 y lo que falta. Los números vienen de las fuentes del final; nada de esto
 sale de oído. Para comparar contra el FM-1 de verdad está `docs/GRABAR.md` y `tools/compare.py`.
 

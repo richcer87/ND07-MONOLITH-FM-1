@@ -1,9 +1,11 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* ND-07 // MONOLITH (firmware/src/nd07.c): 01 ENGINE: the consoles' sound chips, one voice each.
  * Not built on its own: nd07.c includes it, in this order (one translation unit: everything stays static). */
-/* 01 ENGINE (in flash, as 01): the voice made by a console's sound chip in place of 02's oscillators and samples.
+/* 01 ENGINE (in flash, as 01): the voice made by a console's sound chip in place of 03's oscillators and samples.
  * One voice of each chip (the engine is mono): the stereo tricks (the Game Boy's hard pans, the S-DSP's phase flips)
- * have no place here. The 60 Hz driver of C (SWEEP, ARP, STEPS) plays any of them, as the games' music drivers did.
+ * have no place here. The driver's macros of D (VOL, PITCH, TIMBRE, SWEEP: voice.c chip_frame) play any of them at
+ * the machine's own frame rate, as the games' music drivers did. SPC700 and SCSP have no oscillator: they play 03's
+ * SAMPLE at each key (actions.c eng_pick gives them a sample of their own to start with).
  *   YM2149   three square tones, the 17-bit noise, one envelope of 32 log steps; BUZZER: the envelope at the note's
  *            rate (the Atari bass), SYNCBUZ: restarted by the tone; SID: the volume gated near the tone (a PWM);
  *            DIGI: the sample through the volume register (the digi-drums)
@@ -42,7 +44,8 @@ static uint32_t grid_div(uint32_t c16, uint32_t inc, uint32_t top)   /* the chip
     return d < 1u ? 1u : d > top ? top : d;
 }
 static int32_t box_hi(uint32_t a, uint32_t inc, uint32_t pw)   /* the part of the sample [a, a + inc) a pulse high below pw
-                                                   spends high, Q15: the chip's edges where they fall, not on our samples */
+                                                   spends high, Q15 (the YM2149's tone where the noise gates it; the
+                                                   plain pulses go through the BLEP below) */
 {
     uint32_t b = a + inc, m, s = 0;
     if (!pw) return 0;
@@ -53,7 +56,7 @@ static int32_t box_hi(uint32_t a, uint32_t inc, uint32_t pw)   /* the part of th
 }
 /* The pulses band-limited (a BLEP): each edge where it falls, as a step through a windowed sinc (BLEP, from
  * tools/gen_nd07_tables.py), so its alias stays some 50 dB down, as the console's own analog output and Furnace's take
- * of the NES have it (the box above: some 26 dB; it would hiss and whistle on high notes). The engine's pulses add
+ * of the NES have it (box_hi: some 26 dB, a hiss and a whistle on high notes). The engine's pulses add
  * into one line, EN.bl, 8 samples late: bl_pulse each channel, then bl_take the sum */
 static uint32_t bl_frac(uint32_t num, uint32_t inc)   /* (where the edge falls in this sample, Q14: 64 rows of
                                                    BLEP, 256 steps between two) */

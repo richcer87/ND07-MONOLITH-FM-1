@@ -1,5 +1,17 @@
 # ND-07 // MONOLITH · FM-1 · historial de cambios
 
+## v1.9.9.8: limpieza
+
+- **README reordenado:** arriba, "Lo que tienes que saber" con lo que hay que saber antes de instalar o usar el firmware.
+- **Desarrollo fuera del README:** pruebas, código, reglas del chip, CPU y cómo publicar pasan a `docs/DESARROLLO.md`.
+- **Dinghy:** su documentación (API, reglas, SMK-37, MAKE-IT-YOURS) pasa a `docs/dinghy/`.
+- **Se quita:** `docs/DUALCORE.md` (un plan que no se hizo) y un workflow duplicado de `.github` que no corría.
+- **MODULOS:** datos viejos corregidos: los pulsos y cuadradas van con BLEP, y el ladder del YM2612 es un hueco centrado.
+- **Código:** fuera lo que ya no se usaba (una función del arpegio que quedó sin llamar, dos tablas que nadie leía y
+  un generador al azar repetido); comentarios al día (la navegación, los macros de D a la
+  velocidad de cada máquina, el BLEP, los CC19 y CC123 en la lista MIDI). El sonido y las pantallas no cambian: los 30
+  scripts de prueba dan el mismo audio y las mismas capturas, byte por byte.
+
 ## v1.9.9.7: SNES y Saturn arrancan con su propio sample
 
 - **Sin oscilador:** el SPC700 y el SCSP tocan el SAMPLE de 03 OSC & SAMPLE A a la tecla de cada nota, como los chips
