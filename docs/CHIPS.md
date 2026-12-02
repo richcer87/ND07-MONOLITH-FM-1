@@ -23,7 +23,8 @@ sale de oído. Para comparar contra el FM-1 de verdad está `docs/GRABAR.md` y `
 | *Ladder* | el YM2612 discreto suma +4 pasos (de 9 bits) cuando la salida es 0 o positiva y −3 cuando es negativa: un hueco de 7 en el cruce por cero. Es la aspereza de las notas quietas y los *fade-outs* (Genesis Plus GX, "discrete YM2612") | **1.9.9:** +4 / −3, centrado (el capacitor de salida se lleva la media de DC). Antes era un solo paso |
 | Filtro | modelo 1: un polo (6 dB/oct). En Genesis Plus GX, 45 % a 48 kHz sigue la curva de un modelo 1 japonés VA1 hasta 12 kHz (~6.1 kHz de corte); el 60 % por defecto corresponde a placas posteriores. El modelo 2 tiene dos polos y es más oscuro | **1.9.9:** ~6.1 kHz (antes ~3.9 kHz, el de las placas tardías) |
 | DETUNE | DT1 por operador: la tabla de 4 × 32 pasos de fase por *key code* (MAME, `fm.c`): unos Hz según la nota | **1.9.9.3:** DT / CH3 de 1 a 30 con esa tabla (10, 20, 30: DT1 1, 2, 3; entre ellos, intermedio); los operadores 0, +DT, −DT, +DT / 2 |
-| No está | el LFO del chip (AMS/FMS), los 53 267 Hz propios (ND-07 calcula a 44.1 kHz) | pendiente |
+| LFO | 8 velocidades (3.98, 5.56, 6.02, 6.37, 6.88, 9.63, 48.1, 72.2 Hz); PMS en 8 profundidades de tono, AMS en 4 de volumen (0, 1.4, 5.9, 11.8 dB) | **1.9.9.4:** CHIP LFO, 8 ajustes de driver con esas velocidades y profundidades; el tono en un triángulo de 32 escalones, el volumen en uno de 0 a 126 sobre las portadoras |
+| No está | los 53 267 Hz propios (ND-07 calcula a 44.1 kHz) | pendiente |
 
 ## SPC700 / S-DSP (SNES)
 
@@ -66,7 +67,7 @@ cambios en esta revisión.
 
 ## Lo que queda para después
 
-- YM2612: su LFO.
+- YM2612: calcular a sus 53 267 Hz propios.
 - S-DSP: el ruido y las curvas de ADSR/GAIN.
 - Calibrar todo contra el FM-1 con las tomas de `docs/GRABAR.md`.
 

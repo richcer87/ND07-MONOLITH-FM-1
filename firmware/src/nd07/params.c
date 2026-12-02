@@ -24,7 +24,7 @@ enum { P_MODE, P_WAVE, P_SLOT, P_BLEND, P_TUNE, P_COLOR, P_STR, P_SLOOP,
        P_MATK, P_MDEC, P_MAMT, P_MTGT,
        P_PMODE, P_PHITS, P_PTIME, P_PFALL, P_PPIT, P_PJIT,
        P_STOOL, P_SAMT, P_RECIPE, P_GEST,
-       P_EQLO, P_EQMID, P_EQHI, P_EQMF, P_EQLF, P_EQHF, P_EQQ, P_EQOUT, P_RSV1, P_RSV2,
+       P_EQLO, P_EQMID, P_EQHI, P_EQMF, P_EQLF, P_EQHF, P_EQQ, P_EQOUT, P_ELFO, P_RSV2,
        P_THEME, P_ASSET,
        P_EMU, P_ERATE, P_EGRIT, P_EMIX, P_EECHO, P_ETIME, P_ETONE,
        P_ENG, P_E1, P_E2, P_E3, P_E4, P_E5, P_E6, P_E7, P_SECRET,
@@ -77,6 +77,8 @@ static const char *const E_MSEL[] = {"VOL", "PITCH", "TIMBRE", "SWEEP"};
 static const char *const E_CSTEP[] = {"OFF", "60 Hz", "30 Hz", "15 Hz"};
 static const char *const E_CNOISE[] = {"LONG", "SHORT 93"};
 static const char *const E_CPRE[] = {"COIN", "JUMP", "LASER", "HIT", "POWERUP", "EXPLODE", "BLIP"};
+static const char *const E_OLFO[] = {"OFF", "VIB S", "VIB", "VIB DEEP", "TREM", "VIB+TREM", "SLOW WOW", "BUZZ 48", "GROWL 72"};   /* (the
+                                                   YM2612's LFO, as a driver set it: OLFO in coef) */
 static const char *const E_USER[] = {"USER 1", "USER 2", "USER 3", "USER 4", "USER 5", "USER 6", "USER 7", "USER 8"};
 static const char *const E_BCNT[] = {"4", "8", "12", "16"};
 /* PRINT (ENGINE C): the sound printed through a console's chip; each with the machines it sounds like */
@@ -177,7 +179,8 @@ static const pdesc_t PD[NP] = {
                                                    log-frequency index, as the filter's: 100 Hz .. 10 kHz, 1 kHz) */
     [P_EQLF] = {"LOW HZ", 60, 579, 298, 8, F_LI, 0},        [P_EQHF] = {"HIGH HZ", 579, 990, 845, 8, F_LI, 0},
     [P_EQQ] = {"MID Q", 0, 100, 40, 1, F_X100, 0},          [P_EQOUT] = {"OUT", -30, 30, 0, 1, F_DBH, 0},
-    [P_RSV1] = {"-", 0, 0, 0, 1, F_INT, 0},                 [P_RSV2] = {"-", 0, 0, 0, 1, F_INT, 0},   /* (VOWEL's last two) */
+    [P_ELFO] = {"CHIP LFO", 0, 8, 0, 1, F_ENUM, E_OLFO},     [P_RSV2] = {"-", 0, 0, 0, 1, F_INT, 0},   /* (VOWEL's last two
+                                                   were these; CHIP LFO since v1.9.9.4: 0 in every older session) */
     [P_THEME] = {"THEME", 0, 4, 4, 1, F_ENUM, E_THEME},
     [P_ASSET] = {"ASSET", 0, NASSET - 1, 0, 1, F_ENUM, E_ASSET},
     [P_EMU] = {"CHIP", 0, 6, 0, 1, F_ENUM, E_EMU},          [P_ERATE] = {"RATE", 0, 100, 50, 1, F_ERATE, 0},
@@ -271,9 +274,10 @@ static const char *const ENG_HOST[NENG] = {"03 OSC + SAMPLE", "ATARI ST / MSX", 
 #define ENG_G (P[P_ENG] < 0 ? 0 : P[P_ENG] >= NENG ? NENG - 1 : P[P_ENG])   /* (the engine, in range) */
 static int32_t p_hi(uint32_t p)                 /* a knob's top: ENGINE's seven, as its engine says */
 {
+    if (p == P_ELFO && ENG_G != 2) return 0;    /* (CHIP LFO: the YM2612's only) */
     return p >= P_E1 && p <= P_E7 ? EPD[ENG_G][p - P_E1].hi : PD[p].hi;
 }
-static const char *pname(uint32_t p) { return p >= P_E1 && p <= P_E7 ? EPD[ENG_G][p - P_E1].name : PD[p].name; }
+static const char *pname(uint32_t p) { return p >= P_E1 && p <= P_E7 ? EPD[ENG_G][p - P_E1].name : p == P_ELFO && ENG_G != 2 ? "-" : PD[p].name; }
 static int p_list(uint32_t p)                   /* a list of names (its knob: dots, one a choice) */
 {
     if (p >= P_E1 && p <= P_E7) return EPD[ENG_G][p - P_E1].fmt == EF_EN;
@@ -293,7 +297,7 @@ enum { PG_CHIP, PG_ASSET, PG_SRC, PG_GRN, PG_LAB, PG_ENV, PG_RES, PG_DST, PG_EQ,
        PG_TRN = NPAGE, PG_SPC };                /* (not pages: the views of ENVELOPES D and MULTIBAND REVERB C) */
 #define NO 255u                                 /* (an empty knob) */
 static const uint8_t PAGE_P[NPAGE][4][4] = {    /* [module][A B C D][knob] */
-    {{P_ENG, P_E1, P_E2, P_E3}, {P_E4, P_E5, P_E6, P_E7}, {P_EMIX, P_ERATE, P_EGRIT, NO}, {P_MSEL, P_MSTEP, P_MV0, P_MLV}},   /* (C: the
+    {{P_ENG, P_E1, P_E2, P_E3}, {P_E4, P_E5, P_E6, P_E7}, {P_EMIX, P_ERATE, P_EGRIT, P_ELFO}, {P_MSEL, P_MSTEP, P_MV0, P_MLV}},   /* (C: the
                                                    whole sound printed through the engine's own DAC, last in the chain;
                                                    D: the 60 Hz driver's macros (K3, K4: the macro K1 names, at STEP).
                                                    ND07 has no chip: only A and D, as A and B) */

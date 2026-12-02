@@ -439,18 +439,48 @@ static void draw_vis(void)
         s[0] = 0;
         if (asset_cur == 255u) cat(s, "SEL: LOAD AN ASSET");
         else { cat(s, E_ASSET[asset_cur]); cat(s, ed ? "  EDITED" : "  LOADED"); }
-        if (sub == 2u) {                        /* C: the eight USER saves; the one chosen; what each holds (its engine) */
+        if (sub == 2u) {                        /* C: the eight USER saves as a ring of cartridges seen from above, turning
+                                                   so the one chosen comes to the front: an octagon each, solid where a patch
+                                                   is kept (its engine on it), a dotted diamond where it is empty; the front one
+                                                   larger and breathing, its name and engine underneath */
+            static int32_t rot;                 /* (the ring's turn, Q16 of a step: eased to the one chosen) */
+            int32_t want = -(int32_t)(P[P_USER] & 7) * 65536, cx = 120, cy = 50, rx = 86, ry = 24, ord[8], j, n;
+            uint32_t q, br = (uint32_t)fm1_ms * 0x00C00000u;
             sel = (uint32_t)P[P_USER] & 7u;
-            cv_text_fit(8, 0, 226, usr_eng[sel] == 255u ? "SAVE: KEEP THE PATCH HERE" : "SEL: LOAD   SAVE: REPLACE", th->acc, 0);
-            for (q = 0; q < 8u; q++) {
-                int32_t x = 4 + (int32_t)(q % 4u) * 58, y = 20 + (int32_t)(q / 4u) * 34, here = q == sel, full = usr_eng[q] != 255u, tw;
-                const char *w = full ? E_ENG[usr_eng[q]] : "EMPTY";
-                if (here) cv_rect(x, y, 56, 30, th->acc); else if (full) cv_frame(x, y, 56, 30, th->cyan); else cv_frame(x, y, 56, 30, C_DK);
-                tw = text_w(&FONT_A, E_USER[q]);
-                cv_text(x + (56 - tw) / 2, y + 4 - FONT_A_CAP, &FONT_A, E_USER[q], here ? RGB(0, 0, 0) : C_TXT);
-                tw = text_w(&FONT_A, w);
-                cv_text(x + (56 - tw) / 2, y + 17 - FONT_A_CAP, &FONT_A, w, here ? RGB(0, 0, 0) : full ? th->cyan : C_MUTE);
+            { int32_t d = want - rot; d = ((d % 524288) + 786432) % 524288 - 262144; rot += d / 5 + (d > 0) - (d < 0); }   /* (the short way round) */
+            vk_ell(cx, cy, rx, ry, 0, 0xFFFFFFFFu, 48, C_DK);
+            vk_ell(cx, cy + 6, rx - 10, ry - 4, 0, 0xFFFFFFFFu, 40, vk_c(th->mut, 50));
+            for (q = 0; q < 8u; q++) ord[q] = (int32_t)q;
+            for (q = 0; q < 8u; q++) for (j = (int32_t)q; j > 0; j--) {   /* (back to front: by depth) */
+                uint32_t a0 = (uint32_t)((int32_t)ord[j] * 65536 + rot) * 8192u + 0x40000000u, a1 = (uint32_t)((int32_t)ord[j - 1] * 65536 + rot) * 8192u + 0x40000000u;
+                if (isin(a0) < isin(a1)) { n = ord[j]; ord[j] = ord[j - 1]; ord[j - 1] = n; }
             }
+            for (q = 0; q < 8u; q++) {
+                uint32_t k = (uint32_t)ord[q], ang = (uint32_t)((int32_t)k * 65536 + rot) * 8192u + 0x40000000u;
+                int32_t sn = isin(ang), cs = isin(ang + 0x40000000u), x = cx + rx * cs / 32768, y = cy + ry * sn / 32768;
+                int32_t sc = 40 + (sn + 32768) * 24 / 65536, r = sc / 4, here = k == sel, full = usr_eng[k] != 255u, e;
+                uint16_t c = here ? th->acc : full ? vk_c(th->cyan, 120 + sc * 2) : vk_c(C_MUTE, 100 + sc * 2);
+                if (here) r += 2 + isin(br) * 2 / 32768;
+                if (full) {                     /* (an octagon, its engine's initial inside) */
+                    int32_t px = 0, py = 0;
+                    for (e = 0; e <= 8; e++) {
+                        uint32_t aa = (uint32_t)e * 0x20000000u + 0x10000000u;
+                        int32_t vx = x + r * isin(aa + 0x40000000u) / 32768, vy = y + r * 2 / 3 * isin(aa) / 32768;
+                        if (e) cv_line(px, py, vx, vy, c);
+                        px = vx; py = vy;
+                    }
+                    t[0] = E_ENG[usr_eng[k]][0]; t[1] = 0;
+                    cv_text(x - text_w(&FONT_S, t) / 2, y - 3, &FONT_S, t, c);
+                } else {                        /* (empty: a dotted diamond) */
+                    vk_dash(x - r, y, x, y - r * 2 / 3, c); vk_dash(x, y - r * 2 / 3, x + r, y, c);
+                    vk_dash(x + r, y, x, y + r * 2 / 3, c); vk_dash(x, y + r * 2 / 3, x - r, y, c);
+                }
+                if (here) vk_dash(x, y + r, x, 84, vk_c(th->acc, 140));
+            }
+            s[0] = 0; cat(s, E_USER[sel]); cat(s, "  "); cat(s, usr_eng[sel] == 255u ? "EMPTY" : E_ENG[usr_eng[sel]]);
+            i = text_w(&FONT_A, s);
+            cv_text(120 - i / 2, 90 - FONT_A_CAP, &FONT_A, s, usr_eng[sel] == 255u ? C_MUTE : th->acc);
+            cv_text_fit(8, 0, 226, usr_eng[sel] == 255u ? "SAVE: KEEP THE PATCH HERE" : "SEL: LOAD   SAVE: REPLACE", th->mut, 0);
             break;
         }
         if (sub) {                              /* B: the seven kinds of NEW SFX, the one SEL makes; on which engine */

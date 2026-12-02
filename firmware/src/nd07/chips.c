@@ -299,7 +299,7 @@ static int32_t eng_opn(uint32_t inc, uint32_t step)
 {
     static const uint8_t EGP[8][8] = {{0, 1, 0, 1, 0, 1, 0, 1}, {0, 1, 0, 1, 1, 1, 0, 1}, {0, 1, 1, 1, 0, 1, 1, 1}, {0, 1, 1, 1, 1, 1, 1, 1},
                                       {1, 1, 1, 1, 1, 1, 1, 1}, {1, 1, 1, 2, 1, 1, 1, 2}, {1, 2, 1, 2, 1, 2, 1, 2}, {1, 2, 2, 2, 1, 2, 2, 2}};
-    int32_t y1, y2 = 0, y3 = 0, y4 = 0, fb, out, k;
+    int32_t y1, y2 = 0, y3 = 0, y4 = 0, fb, out, k, lpm, lam;
     uint32_t a = K.o_alg, o;
     int32_t tl = K.m_len[2] && V.c_tim ? (4 - V.c_tim) * 32 : 0;   /* TIMBRE: the modulators' level, 3 dB a step */
     if (a == 8u) out = (eng_smp(&EN.pos, step, 0) >> 8) * 2;   /* DAC PCM: channel 6, 8 bits, as 9 */
@@ -349,8 +349,18 @@ static int32_t eng_opn(uint32_t inc, uint32_t step)
         }
         if (K.o_ssg) { o = EN.sph; EN.sph += K.o_sinc; if (EN.sph < o) EN.ecy++; }
         fb = K.o_fb ? (EN.o1 + EN.o2) >> (10 - K.o_fb) : 0;   /* (FEEDBACK 7: 4 pi, as the chip's) */
-#define OP(k, mod) opn_op(EN.ph[k] += (uint32_t)(((uint64_t)EN.qout[k] * K.o_mul[k]) >> 16), (mod), \
-                          OPN_CAR[a] >> (k) & 1u ? EN.catt : clampi(EN.men[k] + K.o_tl + tl, 0, 1023))
+        {                                       /* CHIP LFO: 128 steps a turn; PM in the 32 it takes (a stepped triangle, +-8),
+                                                   AM a triangle 0..126 on the carriers (inverted, as the chip's) */
+            uint32_t s7;
+            int32_t t;
+            EN.lfa += K.o_linc;
+            s7 = EN.lfa >> 25;
+            t = (int32_t)(s7 >> 2 & 31u); t = t < 8 ? t : t < 16 ? 16 - t : t < 24 ? 16 - t : t - 32;
+            lpm = K.o_linc ? 65536 + t * K.o_pmc : 65536;
+            lam = K.o_linc && K.o_ams ? (int32_t)((s7 < 64u ? 126u - s7 * 2u : (s7 - 64u) * 2u) >> (K.o_ams - 1u)) : 0;
+        }
+#define OP(k, mod) opn_op(EN.ph[k] += (uint32_t)(((uint64_t)EN.qout[k] * (uint32_t)(((uint64_t)K.o_mul[k] * (uint32_t)lpm) >> 16)) >> 16), (mod), \
+                          OPN_CAR[a] >> (k) & 1u ? clampi(EN.catt + lam, 0, 1023) : clampi(EN.men[k] + K.o_tl + tl, 0, 1023))
         y1 = OP(0, fb);
         switch (a) {                            /* (a modulator's 14 bits, halved, turns the phase: up to 4 turns) */
         case 0: y2 = OP(1, y1 >> 1); y3 = OP(2, y2 >> 1); out = OP(3, y3 >> 1) >> 5; break;
