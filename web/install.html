@@ -4,11 +4,11 @@
      The latest build of main (fw/nd07.fwsc, put there by the release workflow on GitHub Pages) or a .fwsc you choose.
      This file is the source; tools/make_install_page.py writes web/install.html with fm1ota.js and fm1pkg.js inside
      (one file: it works from GitHub Pages and opened from the disk). -->
-<html lang="es">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ND-07 // MONOLITH · instalador</title>
+<title>ND-07 // MONOLITH · installer</title>
 <style>
   :root { --bg:#0b0a10; --panel:#14131c; --ln:#2e2c3a; --txt:#ecebf2; --mut:#8c91a5; --pur:#bd70ff; --lim:#9eff33; --grn:#52fa85; --org:#ff8a29; }
   * { box-sizing: border-box; }
@@ -48,26 +48,26 @@
 </head>
 <body>
 <main>
-  <header><div class="no">07</div><div class="t"><b>ND-07 // MONOLITH</b><span>Instalador para el M-VAVE FM-1 · sin programas, desde el navegador</span></div></header>
+  <header><div class="no">07</div><div class="t"><b>ND-07 // MONOLITH</b><span>Installer for the M-VAVE FM-1 · no software to install, runs in the browser</span></div></header>
 
   <div class="step on" id="s1">
     <div class="n">1</div>
     <div>
-      <h2>Conecta el FM-1</h2>
-      <p>Cable USB de datos, el FM-1 encendido. Cierra REAPER y cualquier programa que use su MIDI.</p>
-      <div class="row"><button id="connect">Conectar FM-1</button><span id="dev" class="mono"></span></div>
+      <h2>Connect the FM-1</h2>
+      <p>USB data cable, FM-1 powered on. Close REAPER and any other program that uses its MIDI.</p>
+      <div class="row"><button id="connect">Connect FM-1</button><span id="dev" class="mono"></span></div>
     </div>
   </div>
 
   <div class="step" id="s2">
     <div class="n">2</div>
     <div>
-      <h2>Elige el firmware</h2>
+      <h2>Choose the firmware</h2>
       <div class="card" id="latest" hidden>
-        <b>Última compilación</b> <span class="mono" id="latestInfo"></span>
-        <p>La que GitHub compiló del último cambio en <span class="mono">main</span>.</p>
+        <b>Latest build</b> <span class="mono" id="latestInfo"></span>
+        <p>The build GitHub made from the latest change to <span class="mono">main</span>.</p>
       </div>
-      <div id="drop">Arrastra aquí un archivo <span class="mono">.fwsc</span> (o haz clic para elegirlo)</div>
+      <div id="drop">Drag a <span class="mono">.fwsc</span> file here (or click to choose one)</div>
       <input type="file" id="file" accept=".fwsc" hidden>
       <div class="card" id="pkg" hidden></div>
     </div>
@@ -76,21 +76,21 @@
   <div class="step" id="s3">
     <div class="n">3</div>
     <div>
-      <h2>Instala</h2>
-      <p>Tarda alrededor de un minuto. <b>No desconectes el FM-1</b> mientras escribe; se reinicia solo al terminar.</p>
-      <div class="row"><button id="go" disabled>Instalar</button></div>
+      <h2>Install</h2>
+      <p>Takes about a minute. <b>Do not disconnect the FM-1</b> while it writes; it restarts by itself when finished.</p>
+      <div class="row"><button id="go" disabled>Install</button></div>
       <div class="bar"><i id="bar"></i></div>
       <div id="state"></div>
     </div>
   </div>
 
-  <details><summary>Detalles</summary><pre id="log"></pre></details>
+  <details><summary>Details</summary><pre id="log"></pre></details>
 
   <footer>
-    Si algo se corta: vuelve a conectar y presiona <b>Instalar</b> otra vez; el FM-1 sigue en modo de actualización
-    hasta que termine. Si no arranca: mantén <b>OCT−</b> al encenderlo (rescate USB). Para volver al firmware
-    oficial: <a href="https://thefirmwarehub.com/#official" target="_blank" rel="noopener">The FM-1 Firmware Hub</a>.
-    <br>Protocolo de actualización: <span class="mono">fm1ota.js</span> y <span class="mono">fm1pkg.js</span> de SLOOP
+    If something gets cut off: reconnect and press <b>Install</b> again; the FM-1 stays in update mode
+    until it finishes. If it does not start: hold <b>OCT−</b> while powering it on (USB rescue). To return to the
+    official firmware: <a href="https://thefirmwarehub.com/#official" target="_blank" rel="noopener">The FM-1 Firmware Hub</a>.
+    <br>Update protocol: <span class="mono">fm1ota.js</span> and <span class="mono">fm1pkg.js</span> from SLOOP
     (Leo Kuroshita, GPL-3.0).
   </footer>
 </main>
@@ -664,10 +664,10 @@ function has(raw, m) {
 async function takePackage(raw, where) {
   try {
     const product = productOf(raw);
-    if (!ND07.test(product)) throw new Error(`este archivo no es ND-07 (es ${product || "desconocido"})`);
-    if (!has(raw, OUR_MARK)) throw new Error("el paquete no trae el cargador de actualización");
+    if (!ND07.test(product)) throw new Error(`this file is not ND-07 (it is ${product || "unknown"})`);
+    if (!has(raw, OUR_MARK)) throw new Error("the package does not include the update loader");
     const image = logicalImage(raw);
-    if (!filesOk(image)) throw new Error("el archivo está dañado: descárgalo otra vez");
+    if (!filesOk(image)) throw new Error("the file is damaged: download it again");
     const sha = [...new Uint8Array(await crypto.subtle.digest("SHA-256", raw))].map((b) => b.toString(16).padStart(2, "0")).join("");
     pkg = { image, product, where };
     $("pkg").hidden = false; $("pkg").className = "card sel";
@@ -686,21 +686,21 @@ async function loadLatest() {                    // only served from GitHub Page
     const raw = new Uint8Array(await (await fetch("fw/nd07.fwsc", { cache: "no-store" })).arrayBuffer());
     $("latest").hidden = false;
     $("latestInfo").textContent = `· ${info.date || ""} · ${String(info.commit || "").slice(0, 7)}`;
-    await takePackage(raw, "Última compilación de main");
-  } catch (_) { log("sin compilación en línea junto a esta página: elige un archivo .fwsc"); }
+    await takePackage(raw, "Latest build of main");
+  } catch (_) { log("no online build next to this page: choose a .fwsc file"); }
 }
 
 $("connect").onclick = async () => {
-  if (!navigator.requestMIDIAccess) { say("Este navegador no tiene Web MIDI: usa Chrome o Edge.", "err"); return; }
+  if (!navigator.requestMIDIAccess) { say("This browser has no Web MIDI: use Chrome or Edge.", "err"); return; }
   try {
     access = await navigator.requestMIDIAccess({ sysex: true });
-  } catch (e) { say("Sin permiso para MIDI (SysEx). Acepta el permiso del navegador y vuelve a intentar.", "err"); return; }
+  } catch (e) { say("No MIDI (SysEx) permission. Accept the browser permission and try again.", "err"); return; }
   const up = new Updater(access, log);
   const dev = await up.find();
-  if (!dev) { $("dev").textContent = "no se encontró el FM-1" + up.seen(); $("dev").className = "mono err"; access = null; ready(); return; }
+  if (!dev) { $("dev").textContent = "FM-1 not found" + up.seen(); $("dev").className = "mono err"; access = null; ready(); return; }
   dev.link.close();
   const ota = /^ota-/i.test(dev.id.model);
-  $("dev").textContent = `${dev.id.text}${ota ? " · en modo de actualización (se termina al instalar)" : ""}`;
+  $("dev").textContent = `${dev.id.text}${ota ? " · in update mode (ends when installing)" : ""}`;
   $("dev").className = "mono good";
   stepClass("s1", "ok");
   ready();
@@ -713,28 +713,28 @@ for (const ev of ["dragleave", "drop"]) $("drop").addEventListener(ev, (e) => { 
 $("drop").addEventListener("drop", async (e) => { const f = e.dataTransfer.files[0]; if (f) await takePackage(new Uint8Array(await f.arrayBuffer()), f.name); });
 
 const MSG = {
-  notfound: "No encontré el FM-1. ¿Cable de datos? ¿Otro programa usando su MIDI?",
-  model: "El aparato conectado no es un FM-1 para este paquete. No se escribió nada.",
-  lost: "Se desconectó. Vuelve a conectar y presiona Instalar otra vez.",
-  stopped: "El FM-1 dejó de responder. Vuelve a conectar y presiona Instalar otra vez.",
-  noloader: "No apareció el modo de actualización. Desconecta y conecta el USB y presiona Instalar otra vez.",
-  noreturn: "Se escribió, pero el FM-1 no volvió: apágalo y enciéndelo.",
-  mismatch: "Se escribió, pero el FM-1 reporta otra versión.",
-  foreign: "El FM-1 está en el modo de actualización de otro firmware: termina esa actualización con su propio instalador.",
+  notfound: "FM-1 not found. Data cable? Another program using its MIDI?",
+  model: "The connected device is not an FM-1 for this package. Nothing was written.",
+  lost: "Disconnected. Reconnect and press Install again.",
+  stopped: "The FM-1 stopped responding. Reconnect and press Install again.",
+  noloader: "The update mode did not appear. Unplug and replug the USB, then press Install again.",
+  noreturn: "It was written, but the FM-1 did not come back: turn it off and on again.",
+  mismatch: "It was written, but the FM-1 reports a different version.",
+  foreign: "The FM-1 is in the update mode of another firmware: finish that update with its own installer.",
 };
 
 $("go").onclick = async () => {
   if (!access || !pkg) return;
   $("go").disabled = true; $("connect").disabled = true;
-  bar(0); say("Empezando…");
+  bar(0); say("Starting…");
   const up = new Updater(access, log);
   const total = Math.ceil(pkg.image.length / 512);
   const step = (k, a) => {
-    if (k === "start") { say(`Preparando la actualización en ${a}…`); bar(2); }
-    else if (k === "verify") { say(`Revisando el paquete (${a})…`); bar(4); }
-    else if (k === "loader") { say("Cambiando a modo de actualización…"); bar(8); }
-    else if (k === "write") { const p = 10 + Math.min(85, a * 512 / pkg.image.length * 85); say(`Escribiendo… ${Math.round(p)} %`); bar(p); }
-    else if (k === "reboot") { say("Reiniciando…"); bar(97); }
+    if (k === "start") { say(`Preparing the update on ${a}…`); bar(2); }
+    else if (k === "verify") { say(`Checking the package (${a})…`); bar(4); }
+    else if (k === "loader") { say("Switching to update mode…"); bar(8); }
+    else if (k === "write") { const p = 10 + Math.min(85, a * 512 / pkg.image.length * 85); say(`Writing… ${Math.round(p)} %`); bar(p); }
+    else if (k === "reboot") { say("Restarting…"); bar(97); }
     else if (k === "done") { bar(100); }
   };
   try {
@@ -749,7 +749,7 @@ $("go").onclick = async () => {
       if (dev) dev.link.close();
       got = await up.install(pkg.image, pkg.product, step);
     }
-    say(`Listo: el FM-1 corre ${got}.`, "good");
+    say(`Done: the FM-1 runs ${got}.`, "good");
     stepClass("s3", "ok");
   } catch (e) {
     say(MSG[e.code] || `Error: ${e.message}`, "err");

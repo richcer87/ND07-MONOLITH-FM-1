@@ -1,4 +1,4 @@
-> Documentación de la plataforma Dinghy (en inglés), sobre la que está hecho ND-07. Para usar ND-07, ve al [README](../../README.md).
+> The Dinghy platform documentation, on which ND-07 is built. To use ND-07, see the [README](../../README.md).
 
 <p align="center"><img src="../../assets/logo.svg" width="96" alt="Dinghy"></p>
 
