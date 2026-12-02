@@ -2,11 +2,11 @@
 # btn: 8 HOME (01 B, C, D, 02 A, B, C), 9 SAVE, 3 SEL, 0 OCT-; enc: 2 = K1
 50 enc 2 1
 100 btn 8
-200 btn 8
-300 btn 8
-400 btn 8
-500 btn 8
-600 btn 8
+200 page 0 2   # (straight there: taps this quick are a double tap now)
+300 page 0 3   # (straight there: taps this quick are a double tap now)
+400 page 1 0   # (straight there: taps this quick are a double tap now)
+500 page 1 1   # (straight there: taps this quick are a double tap now)
+600 page 1 2   # (straight there: taps this quick are a double tap now)
 700 enc 2 2
 800 btn 9
 900 shot

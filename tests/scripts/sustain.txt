@@ -5,7 +5,7 @@
 100 enc 2 1
 150 enc 4 7
 200 btn 8
-201 btn 8
+201 page 2 2   # (straight there: taps this quick are a double tap now)
 400 enc 2 2
 900 keys 1
 2000 shot

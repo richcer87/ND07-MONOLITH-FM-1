@@ -19,8 +19,8 @@ nsub[0] = 2                                 # (01 ENGINE on ND07, as it starts: 
 t, out = 300, ["50 btndown 3", "60 btn 5", "70 btnup 3", "80 btn 8", "100 keys 0x80"]   # (SEL + LFO: RTPC and the pad shown too)
 for pg, n in enumerate(nsub):
     for sb in range(n):
-        if pg or sb:
-            out.append(f"{t} btn {gb[grp[pg]]}"); t += 250
+        if pg or sb:                        # (straight there: a tap steps the knob sets round, two quick ones the module)
+            out.append(f"{t} page {pg} {sb}"); t += 250
         out.append(f"{t} shot"); t += 150
 out.append(f"{t} end")
 (ROOT / "tests/scripts/screens.txt").write_text(
