@@ -179,8 +179,8 @@ static const pdesc_t PD[NP] = {
                                                    log-frequency index, as the filter's: 100 Hz .. 10 kHz, 1 kHz) */
     [P_EQLF] = {"LOW HZ", 60, 579, 298, 8, F_LI, 0},        [P_EQHF] = {"HIGH HZ", 579, 990, 845, 8, F_LI, 0},
     [P_EQQ] = {"MID Q", 0, 100, 40, 1, F_X100, 0},          [P_EQOUT] = {"OUT", -30, 30, 0, 1, F_DBH, 0},
-    [P_ELFO] = {"CHIP LFO", 0, 8, 0, 1, F_ENUM, E_OLFO},     [P_RSV2] = {"-", 0, 0, 0, 1, F_INT, 0},   /* (VOWEL's last two
-                                                   were these; CHIP LFO since v1.9.9.4: 0 in every older session) */
+    [P_ELFO] = {"CHIP LFO", 0, 8, 0, 1, F_ENUM, E_OLFO},     [P_RSV2] = {"-", 0, 0, 0, 1, F_INT, 0},   /* (CHIP LFO and an
+                                                   unused place, where older sessions kept 0) */
     [P_THEME] = {"THEME", 0, 4, 4, 1, F_ENUM, E_THEME},
     [P_ASSET] = {"ASSET", 0, NASSET - 1, 0, 1, F_ENUM, E_ASSET},
     [P_EMU] = {"CHIP", 0, 6, 0, 1, F_ENUM, E_EMU},          [P_ERATE] = {"RATE", 0, 100, 50, 1, F_ERATE, 0},
@@ -299,7 +299,7 @@ enum { PG_CHIP, PG_ASSET, PG_SRC, PG_GRN, PG_LAB, PG_ENV, PG_RES, PG_DST, PG_EQ,
 static const uint8_t PAGE_P[NPAGE][4][4] = {    /* [module][A B C D][knob] */
     {{P_ENG, P_E1, P_E2, P_E3}, {P_E4, P_E5, P_E6, P_E7}, {P_EMIX, P_ERATE, P_EGRIT, P_ELFO}, {P_MSEL, P_MSTEP, P_MV0, P_MLV}},   /* (C: the
                                                    whole sound printed through the engine's own DAC, last in the chain;
-                                                   D: the 60 Hz driver's macros (K3, K4: the macro K1 names, at STEP).
+                                                   D: the driver's macros at the machine's frame rate (K3, K4: the macro K1 names, at STEP).
                                                    ND07 has no chip: only A and D, as A and B) */
     {{P_ASSET, P_VARY, P_RECIPE, P_VOL}, {P_CPRE, NO, NO, NO}, {P_USER, NO, NO, NO}, {NO, NO, NO, NO}},   /* (VARY, HA KIND, OUT: here
                                                    too; B: a NEW SFX of a kind, on the engine) */

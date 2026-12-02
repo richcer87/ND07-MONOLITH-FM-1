@@ -772,8 +772,8 @@ static void voice_events(uint32_t chg)          /* note-ons, glides and gate fro
  * switches once per block, not once per sample. The stages marked DSP_RAM run from RAM (no fetches through the XIP
  * flash cache) and call nothing (tools/build.py checks it): every DSP helper above is inlined into them. */
 static int32_t blk_b[BLK], blk_e[BLK];          /* the block's signal, the amp envelope (05's AMP ENV source) */
-/* 14 CHIP: the console's 60 Hz frame. Each frame the SWEEP moves the pitch, the ARP steps, and (STEPS) the volume takes
- * its new 4-bit level: on a NES the music driver did all of it once a frame, which is half of the 8-bit sound. */
+/* 01 ENGINE D: the driver's frame, at the machine's own rate. Each frame the SWEEP moves the pitch and each macro (VOL,
+ * PITCH, TIMBRE) takes its step: on a NES the music driver did all of it once a frame, which is half of the 8-bit sound. */
 static const uint16_t CHIP_FR[] = {           /* the driver's frame, samples: the machine's own vertical blank */
     735,                                        /* ND07: 60 Hz */
     882,                                        /* YM2149: the Atari ST's 50 Hz (PAL: its music ran on the VBL) */
@@ -783,10 +783,6 @@ static const uint16_t CHIP_FR[] = {           /* the driver's frame, samples: th
 _Static_assert(sizeof(CHIP_FR) / sizeof(CHIP_FR[0]) == NENG, "a frame a engine");
 static const int8_t ARP_T[NARP][3] = {{0}, {0, 12}, {0, 7}, {0, 5}, {0, 4, 7}, {0, 3, 7}, {0, 1}, {0, -12}, {0, 5}, {0, 7}, {0, 12}};
 static const uint8_t ARP_N[NARP] = {1, 2, 2, 2, 3, 3, 2, 2, 2, 2, 2};
-static uint32_t arp_next(uint32_t arp, uint32_t i)   /* the next step (the UP ones stay on their last) */
-{
-    return arp >= 8u ? (i + 1u < ARP_N[arp] ? i + 1u : i) : (i + 1u) % ARP_N[arp];
-}
 static uint32_t mstep(uint32_t m)               /* the step macro m is on this frame (looped, or held on its last) */
 {
     uint32_t l = K.m_len[m], f = V.c_fn;

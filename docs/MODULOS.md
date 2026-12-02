@@ -1,7 +1,7 @@
 # ND-07 // MONOLITH · FM-1 · los módulos a detalle
 
-La referencia que antes estaba en el README: cada motor de la página 01, PRINT y los macros, las páginas 02 ASSETS B y
-C, y lo que dibuja cada pantalla. Los controles del panel y el flujo de trabajo siguen en el [README](../README.md).
+Cada motor de la página 01, PRINT y los macros, las páginas 02 ASSETS B y C, y lo que dibuja cada pantalla. Los
+controles y el flujo de trabajo están en el [README](../README.md).
 
 ## ENGINE (página 01)
 
@@ -45,13 +45,13 @@ nota cae en la rejilla de periodos de su canal, así que el acorde desafina como
   derecho. Por eso el triángulo baja cuando el ruido sube, como en *Super Mario Bros.*
 - **YM2612:** cada operador con las dos ROMs del chip (el seno en logaritmo y la exponencial, como en el *die*), la
   atenuación en pasos de 0.094 dB, el TOTAL LEVEL en pasos de 0.75 dB, el DECAY con la tabla de tasas del chip, la
-  nota en su F-NUMBER de 11 bits, el feedback de 4π y el DAC de 9 bits con su *ladder*: +4 pasos de 0 para arriba y −3
-  abajo, un hueco de 7 en el cruce por cero (la distorsión a volumen bajo; medido en Genesis Plus GX).
+  nota en su F-NUMBER de 11 bits, el feedback de 4π y el DAC de 9 bits con su *ladder*: un hueco de 7 pasos en el
+  cruce por cero, centrado (±3.5): la distorsión a volumen bajo, medida en Genesis Plus GX.
 - **SPC700:** la tabla gaussiana de 512 entradas leída del SNES y los cuatro filtros del decodificador BRR, bit a bit
   (de snes_spc, LGPL); el codificador prueba los cuatro en cada bloque y se queda con el que regresa más cerca.
 - **SCSP:** el LFO en sus 32 velocidades (0.17–172 Hz) y PLFO / ALFO en sus 8 profundidades.
-- Las cuadradas (YM2149, DMG) ponen sus flancos donde caen, entre muestras, y no en la muestra más cercana: el chip
-  no tiene aliasing a 44.1 kHz y aquí tampoco.
+- Los pulsos y cuadradas (YM2149, DMG, 2A03) van con BLEP (1.9.9.6): cada flanco cae donde cae, entre muestras,
+  pasado por un sinc con ventana; el aliasing queda unos 45–59 dB abajo, como en la toma de Furnace del NES.
 
 **Y lo que pasaba después del chip** (la 1.9.1), porque eso también es el sonido que recuerdas:
 

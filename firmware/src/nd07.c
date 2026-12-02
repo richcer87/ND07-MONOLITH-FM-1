@@ -37,7 +37,8 @@
  *
  * The panel follows one rule: a control alone does its job; with SEL held it does its second job, the same on
  * every page.
- *   HOME ARP ENV EDIT GLO FX LFO SEQ  a step of the work; again: the next knob set (A B C D), then the next page
+ *   HOME ARP ENV EDIT GLO FX LFO SEQ  a step of the work; a tap: the module's next knob set (A B C D, round);
+ *                two quick taps: the group's next module
  *   SEL + LFO    (not on the help: RTPC and the CHAOS PAD shown, or hidden again; the session keeps it)
  *   SELECT       previous / next page              SEL + SELECT      the knob set
  *   K1..K4       the page's parameters             SEL + K           lock / unlock
@@ -49,10 +50,10 @@
  *   OCT- / OCT+  the octave                        SEL + OCT- / +    reset / randomize this page
  *   SEL tap      the page's own action (the footer names it); SEL held: the second jobs, one by one, on the footer
  *   MIDI in      notes with velocity, pitch bend +-2, CC1 LFO 1 mix, CC11 MORPH, CC74 filter, CC16/17/18 the pad,
- *                channel and key pressure
+ *                CC19 arm the gesture, CC123 all notes off, channel and key pressure
  *
  * Every parameter reaches the engine in Q8, glided over ~6 ms (S8), so knobs and LFOs move without steps.
- * Integer only, no 64-bit division (docs/RULES.md). Tables: tools/gen_nd07_tables.py; samples: tools/gen_samples.py */
+ * Integer only, no 64-bit division (docs/dinghy/RULES.md). Tables: tools/gen_nd07_tables.py; samples: tools/gen_samples.py */
 
 #define APP_NAME "ND-07"
 #define STORE_MAGIC 0x3730444Eu                 /* "ND07" */
@@ -73,10 +74,10 @@ static int sense_led_ok(uint32_t col, uint32_t rowbit);
 #define FM1_INPUT_LED_OK(col, rowbit) sense_led_ok(col, rowbit)
 #endif
 static int app_sysex(const uint8_t *p, uint32_t n);
-#define APP_SYSEX app_sysex
+#define APP_SYSEX app_sysex                     /* the web page's samples and backup (web/index.html), before the updater sees them */
 #define APP_GOTO app_goto                       /* (the host tests' "page P S") */
 static void app_ota_show(uint32_t step, int32_t code);
-#define APP_OTA_SHOW app_ota_show                /* the update's own screen (platform.c: ota_show) */                     /* the web page's samples (web/index.html), before the updater sees them */
+#define APP_OTA_SHOW app_ota_show                /* the update's own screen (platform.c: ota_show) */
 #include "platform.c"
 #include "nd07_sense.h"
 #include "nd07_tables.h"

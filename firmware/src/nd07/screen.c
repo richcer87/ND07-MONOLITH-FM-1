@@ -337,7 +337,6 @@ static int16_t fx_tx[32], fx_ty[32];            /* a trail: the last 32 places (
 static uint32_t fx_tn;
 static uint16_t fx_glast[16];                   /* (the grains seen: a new one each time a slot changes) */
 static const uint8_t FX_EDGE[25] = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 17, 21, 25, 31, 38, 47, 57, 70, 85, 105, 128};
-static uint32_t fx_rand(void) { uint32_t x = fx_rng; x ^= x << 13; x ^= x >> 17; x ^= x << 5; return fx_rng = x; }
 static uint16_t mix565(uint16_t a, uint16_t b, int32_t t)   /* a .. b, t 0..256 */
 {
     int32_t ra = a >> 11, ga = a >> 5 & 63, ba = a & 31, rb = b >> 11, gb = b >> 5 & 63, bb = b & 31;
@@ -603,7 +602,7 @@ static void fx_frame(const theme_t *th)         /* the page's object: one frame,
         int32_t r = 2 + P[P_GSIZE] / 24;
         for (k = 0; k < 16; k++) {
             uint16_t gp = tm_gpos[k];
-            if (gp && gp != fx_glast[k] && P[P_GMODE] && P[P_MODE]) fx_spawn(6 + (int32_t)gp * 228 / 32768, 30 + (int32_t)(fx_rand() % 70u), r, tm_grev[k], 36);
+            if (gp && gp != fx_glast[k] && P[P_GMODE] && P[P_MODE]) fx_spawn(6 + (int32_t)gp * 228 / 32768, 30 + (int32_t)(xrand(&fx_rng) % 70u), r, tm_grev[k], 36);
             fx_glast[k] = gp;
         }
         for (k = 0; k < 24; k++) {

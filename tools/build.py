@@ -8,7 +8,7 @@
 Outputs in build/: nd07.bin (app), loader/ota.bin (update loader),
 nd07.fwsc (package). See README.md for the toolchain and the SDK.
 
---board smk37 (or BOARD=smk37) builds for the M-Vave SMK-37 (docs/SMK37.md): -DBOARD_SMK37=1 for the app and the
+--board smk37 (or BOARD=smk37) builds for the M-Vave SMK-37 (docs/dinghy/SMK37.md): -DBOARD_SMK37=1 for the app and the
 loader, identity SMK-37 Pro_47070 (release X.Y: SMK-37 Pro_4707Y), the SMK flash layout (fm1pkg_make.py, app slot
 0x97400), the package build/nd07-smk37.fwsc. --model elite / mke (or MODEL=) with smk37: the same build under the
 SMK-37 Elite's or the MKE-P37's model name (identity, loader and update record; -DSMK_MODEL), so M-Vave's updater
