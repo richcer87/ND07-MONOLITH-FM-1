@@ -1,0 +1,9 @@
+# a whole bank over SysEx, slot by slot (SLOT, then LEN and READ), as ND-07 // MONOLITH's FM-1 BRIDGE reads it:
+# build/host/export-300.wav is factory slot 1 (PUNCH), export-400.wav slot 5 (SWORD), export-600.wav the sample imported into slot 6
+# (the same chirp as import.txt); the screen at 700 shows slot 6 selected
+300 export 0
+400 export 4
+500 import 5
+600 export 5
+700 shot
+800 end

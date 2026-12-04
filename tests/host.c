@@ -197,7 +197,7 @@ static void read_script(const char *path)
         else if (!strcmp(what, "xkey")) { sscanf(line, "%*u %*s %u %u", &a, &b); e.smk = HS_XKEY; e.sa = (uint8_t)a; e.sb = (uint16_t)b; }
         else if (!strcmp(what, "page")) { sscanf(line, "%*u %*s %u %u", &a, &b); e.smk = HS_PAGE; e.sa = (uint8_t)a; e.sb = (uint16_t)b; }   /* straight to page a (0: 01), set b (0: A) */
         else if (!strcmp(what, "shot")) e.smk = HS_SHOT;   /* (any board: the screen now -> OUT-<ms>.ppm) */
-        else if (!strcmp(what, "export")) e.smk = HS_EXPORT;   /* the active slot, as web/index.html downloads it: build/host/export-<ms>.wav */
+        else if (!strcmp(what, "export")) { a = 255u; sscanf(line, "%*u %*s %u", &a); e.smk = HS_EXPORT; e.sa = (uint8_t)a; }   /* the active slot (or slot N, SLOT first), as web/index.html downloads it: build/host/export-<ms>.wav */
         else if (!strcmp(what, "import")) { sscanf(line, "%*u %*s %u", &a); e.smk = HS_IMPORT; e.sa = (uint8_t)a; }
         else if (!strcmp(what, "midi") || !strcmp(what, "trs")) {
             sscanf(line, "%*u %*s %i %u %u", (int *)&a, &b, &c);
@@ -353,13 +353,19 @@ static void host_import(uint32_t slot)          /* web/index.html's exchange: a 
     }
     f[3] = 4; f[4] = 1; APP_SYSEX(f, 5);
 }
-static void host_export(void)                   /* LEN, then READ after READ: the slot into build/host/export-<ms>.wav */
+static void host_export(uint32_t slot)          /* (SLOT slot,) LEN, then READ after READ: the slot into build/host/export-<ms>.wav */
 {
     static int16_t out[40000];
     uint8_t f[8], hdr[44];
     uint32_t len, off, i, n = 0;
     FILE *w;
-    f[0] = 0x7D; f[1] = 'N'; f[2] = '7'; f[3] = 6;
+    f[0] = 0x7D; f[1] = 'N'; f[2] = '7';
+    if (slot < 8u) {
+        f[3] = 12; f[4] = (uint8_t)slot;
+        host_capn = 0; APP_SYSEX(f, 5);
+        if (host_capn < 10u || host_cap[5]) { printf("export: SLOT %u failed\n", slot); return; }
+    }
+    f[3] = 6;
     host_capn = 0; APP_SYSEX(f, 4);
     if (host_capn < 10u || host_cap[5]) { printf("export: LEN failed\n"); return; }
     len = host_cap[6] | host_cap[7] << 7 | (uint32_t)host_cap[8] << 14;
@@ -402,7 +408,7 @@ static void platform_poll(void)                 /* one call = one millisecond */
             write_ppm(fm1_ms);
         } else if (script[step].smk == HS_EXPORT) {
 #ifdef APP_SYSEX
-            host_export();
+            host_export(script[step].sa);
 #endif
         } else if (script[step].smk == HS_PAGE) {
 #ifdef APP_GOTO
