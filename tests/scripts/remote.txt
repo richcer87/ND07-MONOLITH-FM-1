@@ -1,0 +1,17 @@
+# REMOTE: the FM-1 as ND-07 // MONOLITH's controller (REAPER). With REMOTE 1 the keys go out as notes and do not play here,
+# K1 and SELECT as CC 20 and 25 (64 + steps), REC as CC 24, PLAY as CC 26; 3 s without REMOTE 1 and everything is back
+# (the key at 4500 plays here again and sends nothing). The log shows "MIDI out" for each.
+# btn: 12 PLAY, 13 REC; enc: 0 SELECT, 2 K1; keys 0x80 = C4 (as nd07_tour.txt)
+200 remote 1
+300 keys 0x80
+400 keys 0
+500 enc 2 2
+600 enc 0 1
+700 btn 13
+800 btn 12
+900 shot
+1500 remote 1
+4600 keys 0x80
+4700 keys 0
+4800 shot
+5000 end

@@ -153,7 +153,7 @@ typedef struct { uint32_t t, keys; int btn; uint8_t st, d1, d2; int8_t enc, encn
  * P hit at velocity V, V 0 = let go), "T fader F V" (0..127), "T wheel W RAW" (0 pitch, 1 mod; raw ADC 0..1023),
  * "T xkey K V" (keybed key K 0..36 at V, 0 = let go: the outer keys 0..4, 32..36); any build: "T shot" (the screen
  * at T -> OUT-T.ppm) */
-enum { HS_NONE, HS_VEL, HS_PAD, HS_FADER, HS_WHEEL, HS_XKEY, HS_SHOT, HS_IMPORT, HS_EXPORT, HS_PAGE };
+enum { HS_NONE, HS_VEL, HS_PAD, HS_FADER, HS_WHEEL, HS_XKEY, HS_SHOT, HS_IMPORT, HS_EXPORT, HS_PAGE, HS_REMOTE };
 #ifdef APP_GOTO
 static void APP_GOTO(uint32_t pg, uint32_t sb);   /* (the app's: a page and knob set, straight) */
 #endif
@@ -199,6 +199,7 @@ static void read_script(const char *path)
         else if (!strcmp(what, "shot")) e.smk = HS_SHOT;   /* (any board: the screen now -> OUT-<ms>.ppm) */
         else if (!strcmp(what, "export")) { a = 255u; sscanf(line, "%*u %*s %u", &a); e.smk = HS_EXPORT; e.sa = (uint8_t)a; }   /* the active slot (or slot N, SLOT first), as web/index.html downloads it: build/host/export-<ms>.wav */
         else if (!strcmp(what, "import")) { sscanf(line, "%*u %*s %u", &a); e.smk = HS_IMPORT; e.sa = (uint8_t)a; }
+        else if (!strcmp(what, "remote")) { sscanf(line, "%*u %*s %u", &a); e.smk = HS_REMOTE; e.sa = (uint8_t)a; }   /* SysEx REMOTE a (1 on, 0 off), as MONOLITH sends it */
         else if (!strcmp(what, "midi") || !strcmp(what, "trs")) {
             sscanf(line, "%*u %*s %i %u %u", (int *)&a, &b, &c);
             e.st = (uint8_t)a; e.d1 = (uint8_t)b; e.d2 = (uint8_t)c; e.src = what[0] == 't' ? 2 : 1;
@@ -406,6 +407,11 @@ static void platform_poll(void)                 /* one call = one millisecond */
     while (step < script_n && script[step].t <= fm1_ms) {
         if (script[step].smk == HS_SHOT) {
             write_ppm(fm1_ms);
+        } else if (script[step].smk == HS_REMOTE) {
+#ifdef APP_SYSEX
+            uint8_t f[5] = {0x7D, 'N', '7', 13, script[step].sa};
+            APP_SYSEX(f, 5);
+#endif
         } else if (script[step].smk == HS_EXPORT) {
 #ifdef APP_SYSEX
             host_export(script[step].sa);

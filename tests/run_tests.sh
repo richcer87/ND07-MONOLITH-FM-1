@@ -25,6 +25,7 @@ run "SMK-37: velocity, a pad, an outer key, the pitch wheel" env BOARD=smk37 sh 
 run "ND-07: the CHAOS PAD and the aftertouch over MIDI" sh tests/run_host.sh tests/scripts/pad.txt
 run "ND-07: a sample over SysEx, as web/index.html sends it" sh tests/run_host.sh tests/scripts/import.txt
 run "ND-07: a whole bank over SysEx, slot by slot (SLOT, LEN, READ)" sh tests/run_host.sh tests/scripts/bank.txt
+run "ND-07: REMOTE, the keys and knobs out over USB for MONOLITH" sh tests/run_host.sh tests/scripts/remote.txt
 run "ND-07: 02 ASSETS B: a NEW SFX of each kind, on ND07, DMG, YM2149" sh tests/run_host.sh tests/scripts/chip.txt
 run "ND-07: 01 ENGINE: the six chips, a note each" sh tests/run_host.sh tests/scripts/engines.txt
 run "ND-07: 01 ENGINE: a chord, a key a channel (YM2149, DMG, 2A03)" sh tests/run_host.sh tests/scripts/chord.txt

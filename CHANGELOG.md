@@ -1,5 +1,15 @@
 # ND-07 // MONOLITH · FM-1 · Changelog
 
+## v1.9.9.11: REMOTE, the FM-1 as ND-07 // MONOLITH's controller
+
+- **REMOTE (SysEx command 13):** while ND-07 // MONOLITH 2.2 (REAPER) has its FM-1 BRIDGE in REMOTE, it sends `F0 7D 4E 37 0D 01 F7` about once a second, and the FM-1 becomes its controller over USB:
+  - **Keys** go out as notes on channel 1, with velocity, and do not play the FM-1's own engine. In MONOLITH, C4 to C5 (white keys) trigger pads 1–8, and F3 to B3 (white keys) pick banks 1–4.
+  - **K1–K4** go out as CC 20–23 and **SELECT** as CC 25, relative (64 + steps): K1–K4 move the four knobs of the knob set chosen in MONOLITH, SELECT picks the set.
+  - **REC** goes out as CC 24 (MONOLITH's HAPPY ACCIDENT) and **PLAY** as CC 26 (MONOLITH's trigger).
+  - With **SEL** held, every control does its usual FM-1 job.
+- **Back to normal:** `REMOTE 0`, or 3 seconds without `REMOTE 1` (MONOLITH closed, the cable out), gives everything back. The screen says REMOTE: MONOLITH and REMOTE OFF.
+- New host test `tests/scripts/remote.txt`. Without REMOTE, sound and screens are unchanged, byte for byte; the start screen reads v1.9.9.11.
+
 ## v1.9.9.10: a whole bank over SysEx
 
 - **SLOT (SysEx command 12):** `F0 7D 4E 37 0C slot F7` makes that sample slot the active one, as turning SAMPLE would, and answers with its length. After it, LEN and READ read that slot. A computer can now read all 8 slots in one go: ND-07 // MONOLITH 2.2 (REAPER) uses it in its FM-1 BRIDGE to bring a whole FM-1 bank into its pads, and to send its 8 pads to the 8 slots.

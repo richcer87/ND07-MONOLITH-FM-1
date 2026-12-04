@@ -165,13 +165,18 @@ static int key_waits(uint32_t k)                /* wait (up to ~12 ms) for this 
  * The other way (the page's "download"): LEN answers the active slot's length (what is heard: a recording, a LAB edit,
  * a factory sound) and its name after a2; READ off (3 x 7 bit) answers 128 of its samples from off, 16-bit little
  * endian packed 7 bits per byte after a2. SLOT slot makes that slot the active one (as the SAMPLE knob would) and
- * answers its length: with SLOT, LEN and READ, a computer reads a whole bank (ND-07 // MONOLITH's FM-1 BRIDGE). */
+ * answers its length: with SLOT, LEN and READ, a computer reads a whole bank (ND-07 // MONOLITH's FM-1 BRIDGE).
+ * REMOTE 1 (again at least every 3 s) turns the FM-1 into MONOLITH's controller: the keys go out as notes (channel 1)
+ * and do not play here; K1..K4 as CC 20..23, SELECT as CC 25 (relative: 64 + steps); REC as CC 24 and PLAY as CC 26
+ * (127). REMOTE 0, or 3 s without REMOTE 1, gives everything back. */
 /* The backup (the page's RESPALDO): item 0..7 a USER save, 8 the session as it is now. PGET item off (3 x 7 bit)
  * answers a = the record's length and 128 of its bytes from off, packed (off 0 takes it: from the flash, or the session
  * packed now); an empty USER: status 2. PPUT item len (3 x 7 bit), PDATA (packed, as DATA), PEND: checked (a USER: its
  * size and mark; the session: its size and version, as session_load knows them) and written; the session is loaded. */
 enum { SX_HELLO = 1, SX_BEGIN = 2, SX_DATA = 3, SX_END = 4, SX_ABORT = 5, SX_LEN = 6, SX_READ = 7,
-       SX_PGET = 8, SX_PPUT = 9, SX_PDATA = 10, SX_PEND = 11, SX_SLOT = 12 };
+       SX_PGET = 8, SX_PPUT = 9, SX_PDATA = 10, SX_PEND = 11, SX_SLOT = 12, SX_REMOTE = 13 };
+static uint8_t remote;                          /* REMOTE: the keys and knobs play ND-07 // MONOLITH (REAPER) over USB */
+static uint32_t remote_t;                       /* (its last REMOTE 1: without one for 3 s, it ends) */
 static union { session_t s; user_t u; uint8_t b[sizeof(session_t) > sizeof(user_t) ? sizeof(session_t) : sizeof(user_t)]; } sx_bk __attribute__((section(".pool")));
 static uint32_t sx_bk_item = 255u, sx_bk_len, sx_bk_next;
 static uint8_t sx_out[10 + 300];
@@ -231,6 +236,13 @@ static int app_sysex(const uint8_t *p, uint32_t n)   /* p: the bytes between F0 
         if (n > 4u && p[4]) session_save();
         break;
     case SX_ABORT: if (rec_state == REC_USB) rec_state = REC_IDLE; break;
+    case SX_REMOTE: {
+        uint32_t on = n > 4u && p[4] ? 1u : 0u;
+        if (on && !remote) { all_off(); say("REMOTE: MONOLITH"); }
+        if (!on && remote) say("REMOTE OFF");
+        remote = (uint8_t)on; remote_t = fm1_ms;
+        break;
+    }
     case SX_SLOT: {                             /* slot: make it the active one, so LEN / READ read it (a whole bank, slot by slot) */
         uint32_t slot = n > 4u ? p[4] & 7u : 0u;
         if (smp_busy || (rec_state != REC_IDLE && rec_state != REC_DONE)) { st = 1; break; }
@@ -470,6 +482,12 @@ static void app_main(void)
            PLAY note / STOP ALL, REC HAPPY ACCIDENT / UNDO, SAVE session / unlock all, OCT- octave / RESET the module
            (twice within 1 s: CLEAN ALL, every page), OCT+ octave / RANDOMIZE the module; a tap on SEL alone is the
            page's own action (the footer says which) */
+        if (remote && fm1_ms - remote_t > 3000u) { remote = 0; say("REMOTE OFF"); }   /* (MONOLITH closed, or the cable) */
+        if (remote && !sel) {                   /* REMOTE: PLAY and REC play MONOLITH */
+            if (b & (1u << BTN_PLAY)) midi_send(0xB0, 26, 127);
+            if (b & (1u << BTN_REC)) midi_send(0xB0, 24, 127);
+            b &= ~((1u << BTN_PLAY) | (1u << BTN_REC)); rel &= ~(1u << BTN_PLAY);
+        }
         if (b & (1u << BTN_PLAY)) { if (sel) { stop_all(); sel_used = 1; } else note_on(60, 32767); }
         if (rel & (1u << BTN_PLAY)) note_off(60);
         if (b & (1u << BTN_REC)) { if (sel) { undo(); sel_used = 1; } else happy_accident(); }
@@ -507,7 +525,8 @@ static void app_main(void)
            further: SELECT the knob set (A B C D), ALGORITHM the look (theme), PRESETS the asset (loaded and played) */
         if ((e = fm1_enc_take(ENC_SELECT)) != 0) {
             act = 1;
-            if (sel) { sub = (uint8_t)((sub + (e > 0 ? 1u : nsub(page) - 1u)) % nsub(page)); sel_used = 1; }
+            if (remote && !sel) midi_send(0xB0, 25, (uint32_t)clampi(64 + e, 0, 127));   /* (REMOTE: MONOLITH's knob set) */
+            else if (sel) { sub = (uint8_t)((sub + (e > 0 ? 1u : nsub(page) - 1u)) % nsub(page)); sel_used = 1; }
             else { do page = (uint8_t)((page + (e > 0 ? 1u : NPAGE - 1u)) % NPAGE); while (pg_hidden(page)); sub = 0; }
             ui_dirty = 0xFF;
         }
@@ -523,7 +542,11 @@ static void app_main(void)
         }
         {
             static const uint8_t KN[4] = {ENC_KNOB1, ENC_KNOB2, ENC_KNOB3, ENC_KNOB4};
-            for (k = 0; k < 4u; k++) if ((e = fm1_enc_take(KN[k])) != 0) { turn(k, e, sel); if (sel) sel_used = 1; act = 1; }
+            for (k = 0; k < 4u; k++) if ((e = fm1_enc_take(KN[k])) != 0) {
+                act = 1;
+                if (remote && !sel) { midi_send(0xB0, 20 + k, (uint32_t)clampi(64 + e, 0, 127)); continue; }
+                turn(k, e, sel); if (sel) sel_used = 1;
+            }
         }
         if (aud_t && (int32_t)(fm1_ms - aud_t) >= 0) { aud_t = 0; note_off(60); }
         /* keys: F3..G5, chromatic, held = gate; with KEY VEL a press waits for its velocity (a few ms) */
@@ -534,6 +557,12 @@ static void app_main(void)
         prev_keys = keys;
         for (k = 0; k < 27u; k++) {
             int32_t note = 53 + (int32_t)k + oct_shift * 12;
+            if (remote) {                       /* REMOTE: the key goes to MONOLITH, not to the engine here */
+                if (down >> k & 1u) { int32_t v = key_vel15(k) >> 8; midi_send(0x90, (uint32_t)note, (uint32_t)(v < 1 ? 1 : v > 127 ? 127 : v)); }
+                if (up >> k & 1u) midi_send(0x80, (uint32_t)note, 0);
+                kpend &= ~(1u << k);
+                continue;
+            }
             if (up >> k & 1u) { if (kpend >> k & 1u) kpend &= ~(1u << k); else if (!P[P_VKEYS]) { if (ph_on && ph_key == k && P[P_PMODE] == 5) phys_stop(); note_off(note); } else if (!keys) note_off((int32_t)last_note); }   /* (variations: the last key up) */
             if (down >> k & 1u) { if (key_waits(k)) { kpend |= 1u << k; kpend_t[k] = (uint16_t)fm1_ms; } else play_key(k, note, key_vel15(k)); }
             if ((kpend >> k & 1u) && (!key_waits(k) || (uint16_t)((uint16_t)fm1_ms - kpend_t[k]) >= 12u)) {
