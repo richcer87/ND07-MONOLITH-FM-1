@@ -164,13 +164,14 @@ static int key_waits(uint32_t k)                /* wait (up to ~12 ms) for this 
  * F0 7D 'N' '7' (0x40 | cmd) status a0 a1 a2 F7 (status 0 ok; a = the samples so far / the most a slot holds).
  * The other way (the page's "download"): LEN answers the active slot's length (what is heard: a recording, a LAB edit,
  * a factory sound) and its name after a2; READ off (3 x 7 bit) answers 128 of its samples from off, 16-bit little
- * endian packed 7 bits per byte after a2. */
+ * endian packed 7 bits per byte after a2. SLOT slot makes that slot the active one (as the SAMPLE knob would) and
+ * answers its length: with SLOT, LEN and READ, a computer reads a whole bank (ND-07 // MONOLITH's FM-1 BRIDGE). */
 /* The backup (the page's RESPALDO): item 0..7 a USER save, 8 the session as it is now. PGET item off (3 x 7 bit)
  * answers a = the record's length and 128 of its bytes from off, packed (off 0 takes it: from the flash, or the session
  * packed now); an empty USER: status 2. PPUT item len (3 x 7 bit), PDATA (packed, as DATA), PEND: checked (a USER: its
  * size and mark; the session: its size and version, as session_load knows them) and written; the session is loaded. */
 enum { SX_HELLO = 1, SX_BEGIN = 2, SX_DATA = 3, SX_END = 4, SX_ABORT = 5, SX_LEN = 6, SX_READ = 7,
-       SX_PGET = 8, SX_PPUT = 9, SX_PDATA = 10, SX_PEND = 11 };
+       SX_PGET = 8, SX_PPUT = 9, SX_PDATA = 10, SX_PEND = 11, SX_SLOT = 12 };
 static union { session_t s; user_t u; uint8_t b[sizeof(session_t) > sizeof(user_t) ? sizeof(session_t) : sizeof(user_t)]; } sx_bk __attribute__((section(".pool")));
 static uint32_t sx_bk_item = 255u, sx_bk_len, sx_bk_next;
 static uint8_t sx_out[10 + 300];
@@ -230,6 +231,16 @@ static int app_sysex(const uint8_t *p, uint32_t n)   /* p: the bytes between F0 
         if (n > 4u && p[4]) session_save();
         break;
     case SX_ABORT: if (rec_state == REC_USB) rec_state = REC_IDLE; break;
+    case SX_SLOT: {                             /* slot: make it the active one, so LEN / READ read it (a whole bank, slot by slot) */
+        uint32_t slot = n > 4u ? p[4] & 7u : 0u;
+        if (smp_busy || (rec_state != REC_IDLE && rec_state != REC_DONE)) { st = 1; break; }
+        all_off();
+        P[P_SLOT] = (int16_t)slot;
+        if (cur_slot != (int32_t)slot) slot_select((int32_t)slot);
+        ui_dirty |= 2 | 4;
+        sx_reply(cmd, 0, smp_len);
+        return 1;
+    }
     case SX_LEN: {
         char nm[16];
         uint32_t k;

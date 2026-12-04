@@ -1,5 +1,11 @@
 # ND-07 // MONOLITH · FM-1 · Changelog
 
+## v1.9.9.10: a whole bank over SysEx
+
+- **SLOT (SysEx command 12):** `F0 7D 4E 37 0C slot F7` makes that sample slot the active one, as turning SAMPLE would, and answers with its length. After it, LEN and READ read that slot. A computer can now read all 8 slots in one go: ND-07 // MONOLITH 2.2 (REAPER) uses it in its FM-1 BRIDGE to bring a whole FM-1 bank into its pads, and to send its 8 pads to the 8 slots.
+- While the FM-1 is recording or receiving a sample, SLOT answers "busy" (status 1) and changes nothing.
+- New host test `tests/scripts/bank.txt`: factory slots 1 and 5 and an imported slot 6 read back through SLOT, LEN and READ. Sound and screens are unchanged; the version on the start screen reads 1.9.9.10.
+
 ## v1.9.9.9: English
 
 - **The whole repository in English:** README, changelog, history, the module and chip references, recording and
