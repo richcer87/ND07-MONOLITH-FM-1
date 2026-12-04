@@ -148,12 +148,12 @@ static void app_main(void);
  * argument) replaces it, a line each: "T keys MASK" (hex or decimal), "T btn ID", "T midi ST D1 D2" (USB),
  * "T trs ST D1 D2" (the TRS jack), "T import SLOT" (web/index.html's SysEx: a test sound into SLOT 0..7), "T clock BPM N" (N MIDI clocks at BPM over USB, from T on), "T enc ID N" (encoder
  * ID turned N detents, + = clockwise), "T btndown ID" / "T btnup ID" (a button held, let go), "T end" */
-typedef struct { uint32_t t, keys; int btn; uint8_t st, d1, d2; int8_t enc, encn; uint8_t smk, sa; uint16_t sb; uint8_t src; } host_ev_t;
+typedef struct { uint32_t t, keys; int btn; uint8_t st, d1, d2; int8_t enc, encn; uint8_t smk, sa; uint16_t sb; uint8_t src; int16_t sv; } host_ev_t;
 /* SMK-37 builds (BOARD_SMK37) also: "T vel V" (the velocity of the keys pressed from now), "T pad P V" (hardware pad
  * P hit at velocity V, V 0 = let go), "T fader F V" (0..127), "T wheel W RAW" (0 pitch, 1 mod; raw ADC 0..1023),
  * "T xkey K V" (keybed key K 0..36 at V, 0 = let go: the outer keys 0..4, 32..36); any build: "T shot" (the screen
  * at T -> OUT-T.ppm) */
-enum { HS_NONE, HS_VEL, HS_PAD, HS_FADER, HS_WHEEL, HS_XKEY, HS_SHOT, HS_IMPORT, HS_EXPORT, HS_PAGE, HS_REMOTE };
+enum { HS_NONE, HS_VEL, HS_PAD, HS_FADER, HS_WHEEL, HS_XKEY, HS_SHOT, HS_IMPORT, HS_EXPORT, HS_PAGE, HS_REMOTE, HS_PSET, HS_PREAD };
 #ifdef APP_GOTO
 static void APP_GOTO(uint32_t pg, uint32_t sb);   /* (the app's: a page and knob set, straight) */
 #endif
@@ -199,6 +199,8 @@ static void read_script(const char *path)
         else if (!strcmp(what, "shot")) e.smk = HS_SHOT;   /* (any board: the screen now -> OUT-<ms>.ppm) */
         else if (!strcmp(what, "export")) { a = 255u; sscanf(line, "%*u %*s %u", &a); e.smk = HS_EXPORT; e.sa = (uint8_t)a; }   /* the active slot (or slot N, SLOT first), as web/index.html downloads it: build/host/export-<ms>.wav */
         else if (!strcmp(what, "import")) { sscanf(line, "%*u %*s %u", &a); e.smk = HS_IMPORT; e.sa = (uint8_t)a; }
+        else if (!strcmp(what, "pset")) { int v = 0; sscanf(line, "%*u %*s %u %d", &a, &v); e.smk = HS_PSET; e.sb = (uint16_t)a; e.sv = (int16_t)v; }   /* SysEx PSET: knob a to v (as MONOLITH's PATCH) */
+        else if (!strcmp(what, "pread")) { sscanf(line, "%*u %*s %u", &a); e.smk = HS_PREAD; e.sb = (uint16_t)a; }   /* SysEx PREAD: knob a, printed */
         else if (!strcmp(what, "remote")) { sscanf(line, "%*u %*s %u", &a); e.smk = HS_REMOTE; e.sa = (uint8_t)a; }   /* SysEx REMOTE a (1 on, 0 off), as MONOLITH sends it */
         else if (!strcmp(what, "midi") || !strcmp(what, "trs")) {
             sscanf(line, "%*u %*s %i %u %u", (int *)&a, &b, &c);
@@ -411,6 +413,20 @@ static void platform_poll(void)                 /* one call = one millisecond */
 #ifdef APP_SYSEX
             uint8_t f[5] = {0x7D, 'N', '7', 13, script[step].sa};
             APP_SYSEX(f, 5);
+#endif
+        } else if (script[step].smk == HS_PSET) {
+#ifdef APP_SYSEX
+            uint32_t i = script[step].sb, v = (uint32_t)(script[step].sv + 32768);
+            uint8_t f[10] = {0x7D, 'N', '7', 14, 3, (uint8_t)(i & 127u), (uint8_t)(i >> 7), (uint8_t)(v & 127u), (uint8_t)(v >> 7 & 127u), (uint8_t)(v >> 14)};
+            host_capn = 0; APP_SYSEX(f, 10);
+            printf("pset %u %d: %u taken\n", i, script[step].sv, host_capn >= 10u ? host_cap[6] : 0u);
+#endif
+        } else if (script[step].smk == HS_PREAD) {
+#ifdef APP_SYSEX
+            uint32_t i = script[step].sb;
+            uint8_t f[6] = {0x7D, 'N', '7', 15, (uint8_t)(i & 127u), (uint8_t)(i >> 7)};
+            host_capn = 0; APP_SYSEX(f, 6);
+            if (host_capn >= 13u) printf("pread %u: %d\n", i, (int)(host_cap[9] | host_cap[10] << 7 | (uint32_t)host_cap[11] << 14) - 32768);
 #endif
         } else if (script[step].smk == HS_EXPORT) {
 #ifdef APP_SYSEX

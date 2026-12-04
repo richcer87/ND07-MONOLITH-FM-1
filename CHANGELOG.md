@@ -1,5 +1,12 @@
 # ND-07 // MONOLITH · FM-1 · Changelog
 
+## v1.9.9.12: PATCH, the same sound in MONOLITH and on the FM-1
+
+- **PSET (SysEx command 14)** sets knobs one by one: a flags byte (1: the first message of a patch, one undo step for all of it; 2: the last, the screen says PATCH: MONOLITH), then 5 bytes per knob (index in 2 x 7 bits, value + 32768 in 3 x 7 bits). Each value is clamped to the knob's range. SAMPLE, THEME, the USER pick and the secret page are left alone. The answer carries how many knobs were taken.
+- **PREAD (SysEx command 15)** reads knobs back: up to 64 indexes (2 x 7 bits each), answered as 3 x 7 bits per value (value + 32768).
+- ND-07 // MONOLITH 2.2 (REAPER) uses them in its FM-1 BRIDGE: **SEND PATCH** puts the pad's dry sample in a slot and sets the knobs both share (envelope, pitch, stretch, the resonant filter, grains, the multiband, the transient shaper, the output); **GET PATCH** brings those knobs, and the active slot when the FM-1 plays a sample, back into MONOLITH.
+- New host test `tests/scripts/patch.txt`. Sound and screens are unchanged; the start screen reads v1.9.9.12.
+
 ## v1.9.9.11: REMOTE, the FM-1 as ND-07 // MONOLITH's controller
 
 - **REMOTE (SysEx command 13):** while ND-07 // MONOLITH 2.2 (REAPER) has its FM-1 BRIDGE in REMOTE, it sends `F0 7D 4E 37 0D 01 F7` about once a second, and the FM-1 becomes its controller over USB:

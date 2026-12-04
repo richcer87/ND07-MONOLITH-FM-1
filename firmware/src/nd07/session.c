@@ -174,7 +174,12 @@ static int key_waits(uint32_t k)                /* wait (up to ~12 ms) for this 
  * packed now); an empty USER: status 2. PPUT item len (3 x 7 bit), PDATA (packed, as DATA), PEND: checked (a USER: its
  * size and mark; the session: its size and version, as session_load knows them) and written; the session is loaded. */
 enum { SX_HELLO = 1, SX_BEGIN = 2, SX_DATA = 3, SX_END = 4, SX_ABORT = 5, SX_LEN = 6, SX_READ = 7,
-       SX_PGET = 8, SX_PPUT = 9, SX_PDATA = 10, SX_PEND = 11, SX_SLOT = 12, SX_REMOTE = 13 };
+       SX_PGET = 8, SX_PPUT = 9, SX_PDATA = 10, SX_PEND = 11, SX_SLOT = 12, SX_REMOTE = 13, SX_PSET = 14, SX_PREAD = 15 };
+/* The knobs one by one, for MONOLITH's PATCH: PSET flags, then (index 2 x 7 bit, value + 32768 3 x 7 bit) per knob;
+ * flags 1: the first message of a patch (one undo step for all of it), 2: the last (it says so). Each value is clamped to
+ * its range; the slot, the theme, the USER pick and the secret are left alone. a = the knobs taken. PREAD index ... (2 x 7
+ * bit each, up to 64) answers their values, 3 x 7 bit each (value + 32768), unpacked. */
+static int px_ok(uint32_t i) { return i < NP && i != P_SLOT && i != P_THEME && i != P_SECRET && i != P_USER; }
 static uint8_t remote;                          /* REMOTE: the keys and knobs play ND-07 // MONOLITH (REAPER) over USB */
 static uint32_t remote_t;                       /* (its last REMOTE 1: without one for 3 s, it ends) */
 static union { session_t s; user_t u; uint8_t b[sizeof(session_t) > sizeof(user_t) ? sizeof(session_t) : sizeof(user_t)]; } sx_bk __attribute__((section(".pool")));
@@ -242,6 +247,34 @@ static int app_sysex(const uint8_t *p, uint32_t n)   /* p: the bytes between F0 
         if (!on && remote) say("REMOTE OFF");
         remote = (uint8_t)on; remote_t = fm1_ms;
         break;
+    }
+    case SX_PSET: {
+        uint32_t fl = n > 4u ? p[4] : 0u, i, k, taken = 0;
+        int32_t v;
+        if (fl & 1u) { push_undo(); morph_on = 0; }
+        for (k = 5; k + 5u <= n; k += 5u) {
+            i = (uint32_t)p[k] | (uint32_t)p[k + 1u] << 7;
+            v = (int32_t)((uint32_t)p[k + 2u] | (uint32_t)p[k + 3u] << 7 | (uint32_t)p[k + 4u] << 14) - 32768;
+            if (!px_ok(i)) continue;
+            P[i] = (int16_t)clampi(v, PD[i].lo, PD[i].hi);
+            taken++;
+        }
+        touched();
+        if (fl & 2u) say("PATCH: MONOLITH");
+        sx_reply(cmd, 0, taken);
+        return 1;
+    }
+    case SX_PREAD: {
+        static uint8_t d[3u * 64u];
+        uint32_t i, k, m = 0;
+        for (k = 4; k + 2u <= n && m < 64u; k += 2u) {
+            i = (uint32_t)p[k] | (uint32_t)p[k + 1u] << 7;
+            uint32_t v = (uint32_t)((i < NP ? P[i] : 0) + 32768);
+            d[3u * m] = (uint8_t)(v & 127u); d[3u * m + 1u] = (uint8_t)(v >> 7 & 127u); d[3u * m + 2u] = (uint8_t)(v >> 14 & 127u);
+            m++;
+        }
+        sx_reply_data(cmd, 0, m, d, 3u * m, 0);
+        return 1;
     }
     case SX_SLOT: {                             /* slot: make it the active one, so LEN / READ read it (a whole bank, slot by slot) */
         uint32_t slot = n > 4u ? p[4] & 7u : 0u;
