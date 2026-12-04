@@ -1,0 +1,14 @@
+# PATCH: MONOLITH's knobs, one by one over SysEx. PSET sets a knob (clamped to its range; the slot is left alone),
+# PREAD reads it back. 14 PITCH, 25 GRAIN SIZE, 2 SAMPLE (refused). The log prints each.
+200 pset 14 130
+210 pread 14
+220 pset 14 999
+230 pread 14
+240 pset 25 150
+250 pread 25
+260 pset 2 5
+270 pread 2
+400 keys 0x80
+900 keys 0
+1000 shot
+1500 end
