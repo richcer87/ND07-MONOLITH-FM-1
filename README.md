@@ -146,7 +146,7 @@ SEL early, or pressing another button, cancels it.
 | Input | |
 | --- | --- |
 | **MIDI in** | notes with velocity, pitch bend ±2, CC1 = LFO 1 MIX, **CC11 = MORPH**, CC74 = filter FREQ, **CC16 / CC17 / CC18 = pad X / Y / play**, **CC19 = arm gesture recording**, channel and poly pressure = aftertouch, CC123 = all notes off |
-| **SysEx** | `F0 7D 4E 37 cmd … F7`: samples from `web/index.html` (HELLO, BEGIN slot length, DATA μ-law in 7 bits, END save) and back (LEN: length and name of the active slot; READ pos: 128 16-bit samples; SLOT n: make slot n the active one, to read a whole bank), and the page's backup (PGET / PPUT: the session and the USER patches) |
+| **SysEx** | `F0 7D 4E 37 cmd … F7`: samples from `web/index.html` (HELLO, BEGIN slot length, DATA μ-law in 7 bits, END save) and back (LEN: length and name of the active slot; READ pos: 128 16-bit samples; SLOT n: make slot n the active one, to read a whole bank; REMOTE 1/0: the FM-1 as ND-07 // MONOLITH's controller, see the changelog), and the page's backup (PGET / PPUT: the session and the USER patches) |
 
 ## The web page: Chaos Pad, samples and backup
 
