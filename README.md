@@ -4,7 +4,7 @@
 the little synth into a creative tool for designing video game sound effects: impacts, lasers, UI blips, pickups,
 whooshes, creatures, retro chip sounds. You build a sound, mutate it, vary it, and fire it off the way the game would.
 
-[![Version](https://img.shields.io/badge/version-1.9.9.9-a0f050?style=flat-square)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.9.9.12-a0f050?style=flat-square)](CHANGELOG.md)
 [![Device](https://img.shields.io/badge/device-M--VAVE%20FM--1-8a5cf6?style=flat-square)](#install-and-update)
 [![Made for](https://img.shields.io/badge/made%20for-game%20audio-f0a030?style=flat-square)](#what-it-does)
 [![License](https://img.shields.io/badge/license-GPL--3.0--only-555?style=flat-square)](LICENSE)
@@ -35,6 +35,8 @@ rescue, screen and flash). GPL-3.0-only.
   FIRE TEST that plays your sound the way a game fires it.
 - **A Web MIDI companion page** with a full-screen Chaos Pad for your phone, sample import from any audio file, and a
   backup of your session and USER patches.
+- **A bridge to ND-07 // MONOLITH for REAPER** over USB: whole sample banks both ways, the FM-1 as MONOLITH's controller
+  (REMOTE), and the same patch on both sides (PATCH). See the changelog for 1.9.9.10 to 1.9.9.12.
 
 ## Before you start
 
