@@ -28,8 +28,8 @@ sh tests/run_host.sh tests/scripts/assets.txt      # 02 ASSETS: choose, SEL load
 cc -O2 -DDINGHY_HOST -Ifirmware/hal -Ifirmware/src -Ifirmware/gen -o /tmp/at tests/assets_test.c -lm && /tmp/at   # all 19 as WAV + levels
 sh tests/run_host.sh tests/scripts/screens.txt     # all pages and games (screenshots to review the theme)
 python3 tools/gen_screens_tour.py                  # regenerates screens.txt if the pages change
-sh tests/run_host.sh tests/scripts/eva_states.txt  # EVA-01: freshly turned knob, lock, HAPPY ACCIDENT, modulation
-python3 tools/gen_eva_font.py                      # regenerates firmware/gen/eva_font.h (EVA-01 theme fonts)
+sh tests/run_host.sh tests/scripts/eva_states.txt  # the 07 ACID theme: freshly turned knob, lock, HAPPY ACCIDENT, modulation
+python3 tools/gen_eva_font.py                      # regenerates firmware/gen/eva_font.h (07 ACID theme fonts)
 sh tests/run_host.sh tests/scripts/gesture.txt     # pad GESTURE: recorded (SEL and CC19) and repeated by the note
 sh tests/run_host.sh tests/scripts/eq.txt          # 09 3-BAND EQ: LOW, MID, HIGH over noise
 sh tests/run_host.sh tests/scripts/export.txt      # the slot back as WAV (SysEx LEN / READ)
@@ -68,11 +68,11 @@ instability.
 
 Measured on the host (instructions per sample; the reference for engines that fit on the FM-1 is ~1000–1500). The table
 shows the cost of each module when enabled, over the default patch (~1015). **The whole engine is mono** (the output
-sends the same signal to L and R): delay, flanger, reverb and OTT process a single channel.
+sends the same signal to L and R): delay, flanger, reverb and 3-BAND SMASH process a single channel.
 
 | Module | Cost | How to reduce it |
 | --- | --- | --- |
-| OTT (PRE or POST FX) | ~270 | STYLE BYPASS or DEPTH 0 = 0 |
+| 3-BAND SMASH (PRE or POST FX) | ~270 | STYLE BYPASS or DEPTH 0 = 0 |
 | 24 dB filter with ANALOG | ~265 | 12 dB: ~150 · **ANALOG 0** (linear): −105 |
 | Reverb | ~250 | REV MIX 0 = 0 |
 | RESONATOR | ~210 | RES MIX 0 = 0 |
@@ -118,7 +118,7 @@ one click from the browser, checks the package, and lets you go back to the offi
 though: it only lists firmware tested on a real FM-1, reads the repository once a night, and offers the latest *release*
 (the ones created by `git tag vX.Y && git push --tags`, with build attestation). Submission starts at
 `https://thefirmwarehub.com/submit/`; before that, check "Is my identity free?" for `FM-1_4707N`. `fmhub.json` already
-has the listing, and `assets/fmhub.png` is its picture (a 512 × 512 title card with the OTT screen from the host simulator).
+has the listing, and `assets/fmhub.png` is its picture (a 512 × 512 title card with the 3-BAND SMASH screen from the host simulator).
 Both flash chips are accepted (Puya P25Q80 `0x856014` and UC25HQ80 `0xB36014`, `firmware/hal/fm1_flash_map.h`), as the Hub asks. Its rules for `fmhub.json`: `what` up to 300 characters of plain text, `sounds` set (`own`: the factory samples are synthesized by `tools/gen_samples.py`), and after a first submission the `verify` code from the Hub's mail.
 
 The package identity is `FM-1_4707N` (4707 = N D 0 7; `FM-1_950` already belongs to CS-1).

@@ -75,7 +75,7 @@ Each page has its own object drawn in one-pixel lines that moves with the sound,
 | DESTROY | a wireframe sphere through the shaper: HARD squares it, FOLD folds it, BITS snaps it to a grid |
 | 3-BAND EQ | the response (LOW, MID, HIGH summed) filled in, with one handle per band, over the live spectrum on the same scale |
 | RES MOD FILTER | the filter curve as in a filter box, with its brightness below; the sound as columns of dots, bright where the curve lets them through and dim where it cuts them; when it moves (LFO, envelope, the knob), the curve leaves fading ghosts; the peak is a handle that vibrates as much as RES |
-| OTT | wireframe cylinder, prism and pyramid; arrows showing what raises and lowers the gain |
+| 3-BAND SMASH | wireframe cylinder, prism and pyramid; arrows showing what raises and lowers the gain |
 | DELAY + FLANGER | the echoes as slabs receding toward a vanishing point |
 | REVERB | the room as a tunnel of frames: SIZE separates them, DECAY keeps them lit; on C (SPACE), wavefronts from the source that converge in front as they pass (Doppler) |
 | LFO 1 + 2 | a harmonograph with the pen's trail |

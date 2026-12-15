@@ -9,7 +9,7 @@ whooshes, creatures, retro chip sounds. You build a sound, mutate it, vary it, a
 [![Made for](https://img.shields.io/badge/made%20for-game%20audio-f0a030?style=flat-square)](#what-it-does)
 [![License](https://img.shields.io/badge/license-GPL--3.0--only-555?style=flat-square)](LICENSE)
 
-<p align="center"><img src="assets/screens.png" alt="ND-07 screens: the six console sound chips, the OTT and the reverb" width="100%"></p>
+<p align="center"><img src="assets/screens.png" alt="ND-07 screens: the six console sound chips, 3-BAND SMASH and the reverb" width="100%"></p>
 
 It is the hardware sibling of the ND-07 // MONOLITH workstation for REAPER, written in integer C for the FM-1's JieLi
 AC79 chip (no FPU), and built on [Dinghy](https://github.com/zvenson/dinghy) by zvenson (USB, MIDI, updates, USB
@@ -27,9 +27,9 @@ rescue, screen and flash). GPL-3.0-only.
   and echo, the NES nonlinear mixer and output filters.
 - **19 game-audio assets** to start from (EXPLODE, IMPACT, LASER, WHOOSH, RISER, UI, PICKUP, MONSTER...) and
   **8 USER** slots for your own patches.
-- **A full sound-design chain:** modal RESONATOR, TRANSIENT shaper, DESTROY, 3-band EQ, resonant filter, OTT
-  multiband, delay + flanger, multiband reverb with SPACE (distance, occlusion, pass-by Doppler), and **PRINT**: the
-  finished sound through the chip's own DAC.
+- **A full sound-design chain:** modal RESONATOR, TRANSIENT shaper, DESTROY, 3-band EQ, resonant filter,
+  3-BAND SMASH (upward and downward multiband compression), delay + flanger, multiband reverb with SPACE (distance,
+  occlusion, pass-by Doppler), and **PRINT**: the finished sound through the chip's own DAC.
 - **Built for iteration:** ☢ **HAPPY ACCIDENT** mutations, parameter locks, 16 steps of UNDO, MORPH between two
   patches, seeded **VARIATION** on the keys, **PHYSICS** triggers (bounce, debris, scatter), **BATCH** renders and a
   FIRE TEST that plays your sound the way a game fires it.
@@ -50,7 +50,7 @@ rescue, screen and flash). GPL-3.0-only.
 4. **Hold SEL** for each control's second job (lock, UNDO, theme...). **Tap SEL** for the page's own action; the
    footer always names it.
 5. **SAVE** stores the session. On **02 ASSETS C** it stores the patch in the chosen USER slot.
-6. **Clean start:** the factory values are dry (no filter, OTT, delay or reverb). **SEL + OCT− twice** (within 1 s) =
+6. **Clean start:** the factory values are dry (no filter, 3-BAND SMASH, delay or reverb). **SEL + OCT− twice** (within 1 s) =
    CLEAN ALL; UNDO brings it back. **FACTORY RESET** = power on with SEL held for 2 s. Your USER patches and samples
    stay.
 7. **The SNES and Saturn engines have no oscillators.** They play the SAMPLE of 03 at each key, and **LOOP** (03 C)
@@ -91,7 +91,7 @@ makes the sound, then the asset or the synth.
 | Material | **ARP** | 04 GRAIN ENGINE · 05 SAMPLE LAB |
 | Shape | **ENV** | 06 ENVELOPES (D: TRANSIENT) |
 | Color | **EDIT** | 07 RESONATOR · 08 DESTROY · 09 3-BAND EQ · 10 RES MOD FILTER |
-| Glue | **GLO** | 11 OTT MULTIBAND |
+| Glue | **GLO** | 11 3-BAND SMASH |
 | Place | **FX** | 12 DELAY + FLANGER · 13 MULTIBAND REVERB (C: SPACE) |
 | Move (what the game controls) | **LFO** | 14 LFO 1 + 2 |
 | Vary and deliver | **SEQ** | 15 VARIATION + MORPH · 16 PHYSICS TRIGGER · 17 BATCH + FIRE TEST |
@@ -108,7 +108,7 @@ makes the sound, then the asset or the synth.
 | 08 | DESTROY | DRIVE, SHAPE, BITS, RATE | RING HZ, RING MIX, TONE, MIX |
 | 09 | **3-BAND EQ** | LOW, MID, HIGH (±15 dB), MID HZ | LOW HZ, HIGH HZ, MID Q, OUT |
 | 10 | RES MOD FILTER | FREQ, RES, MODE, SLOPE | DEPTH, RATE, MOD SRC, ANALOG |
-| 11 | OTT MULTIBAND | A: DEPTH, TIME, UP, DOWN · B: IN, OUT, STYLE, PLACE | C: LOW, MID, HIGH, THRESH · D: X-LO, X-HI, SOLO |
+| 11 | 3-BAND SMASH | A: DEPTH, TIME, UP, DOWN · B: IN, OUT, STYLE, PLACE | C: LOW, MID, HIGH, THRESH · D: X-LO, X-HI, SOLO |
 | 12 | DELAY + FLANGER | TIME, FDBK, DLY MIX, ROUTE | RATE, DEPTH, REGEN, FLG MIX |
 | 13 | MULTIBAND REVERB | SIZE, DECAY, PRE-DLY, REV MIX | B: LOW x, HIGH x, X-LO, X-HI · C (SPACE): DIST, OCCLUDE, PASS-BY, DOPPLER |
 | 14 | LFO 1 + 2 | SHAPE, RATE, MIX, TARGET (LFO 1) | SHAPE, RATE, MIX, TARGET (LFO 2) |
@@ -117,7 +117,7 @@ makes the sound, then the asset or the synth.
 | 17 | BATCH + FIRE TEST | BATCH, COUNT, SPACE, GATE | B: RATE, POOL, ORDER · C: MATCH, TARGET |
 
 The signal chain (mono): ENGINE (03's source or a chip) × ENV → RESONATOR → TRANSIENT → DESTROY → EQ → FILTER →
-OTT (PRE) → DELAY + FLANGER → REVERB → OTT (POST) → PRINT → SPACE → limiter → out.
+SMASH (PRE) → DELAY + FLANGER → REVERB → SMASH (POST) → PRINT → SPACE → limiter → out.
 
 Every engine, PRINT, the macros and every screen in detail: [docs/MODULES.md](docs/MODULES.md).
 
@@ -132,7 +132,7 @@ second jobs; releasing does nothing.
 | Group buttons | one tap: the module's next knob set (A→B→C→D→A); two quick taps (< 300 ms): the group's next module | (the same) |
 | **SELECT** | previous / next page (all 19) | the page's knob set A B C D |
 | **K1..K4** | the page's parameters | lock / unlock that parameter |
-| **ALGORITHM** | oscillator wave | theme (EVA-01, 01 TEST, 02 PROD...) |
+| **ALGORITHM** | oscillator wave | theme (07 ACID, 01 TEST, 02 PROD...) |
 | **PRESETS** | sample slot | previous / next asset: loaded and played (from any page) |
 | **PLAY** | a held C4 | **STOP ALL**: stops BATCH, FIRE TEST, PHYSICS, the RTPC sweep and every note |
 | **REC** | ☢ HAPPY ACCIDENT (within the HA KIND family) | **UNDO** |
