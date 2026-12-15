@@ -98,8 +98,15 @@ The full cycle of an update: merge (or push) to `main` → GitHub Actions builds
 the installer page with that `.fwsc` (about 5 minutes) → open the page → Install. The installer page is available at
 `https://richcer87.github.io/ND07-MONOLITH-FM-1/install.html`.
 
-The Chaos Pad and samples page (`web/index.html`) is published the same way: in your repository, go to Settings → Pages →
-"Deploy from a branch", select `main`, folder `/ (root)`, and open it at `https://YOUR_USERNAME.github.io/YOUR_REPO/web/`.
+The Chaos Pad, samples and backup page (`web/index.html`) goes out with it, at
+`https://richcer87.github.io/ND07-MONOLITH-FM-1/` (the workflow copies all of `web/` to the site).
+
+**Releases and the stable channel.** A release is a tag: `git tag v1.0 && git push origin v1.0`. The workflow builds the
+release packages (identity `FM-1_4707Y` for release X.Y, the version on the start screen), their `SHA256SUMS` and a build
+attestation, and publishes them on GitHub Releases. The next build of `main` (a push, or *Run workflow* on `main`) puts
+the newest release's FM-1 package on the site as `fw/stable/nd07.fwsc` with `fw/stable/release.json`: the installer
+page offers it first, and `tools/ND07-Update.cmd` downloads it. The latest build of `main` stays at `fw/nd07.fwsc` for
+testing. Public numbers start at 1.0 (internally 2.0, after the 1.9.9.x development builds).
 
 The installer page uses the SLOOP update protocol (`web/fm1ota.js`, `web/fm1pkg.js`, Leo Kuroshita, GPL-3.0), bundled
 into a single file (`python3 tools/make_install_page.py` generates it from `web/install.src.html`), so it also works

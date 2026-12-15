@@ -4,7 +4,7 @@
 the little synth into a creative tool for designing video game sound effects: impacts, lasers, UI blips, pickups,
 whooshes, creatures, retro chip sounds. You build a sound, mutate it, vary it, and fire it off the way the game would.
 
-[![Version](https://img.shields.io/badge/version-1.9.9.12-a0f050?style=flat-square)](CHANGELOG.md)
+[![Release](https://img.shields.io/github/v/release/richcer87/ND07-MONOLITH-FM-1?style=flat-square&color=a0f050&label=release)](https://github.com/richcer87/ND07-MONOLITH-FM-1/releases/latest)
 [![Device](https://img.shields.io/badge/device-M--VAVE%20FM--1-8a5cf6?style=flat-square)](#install-and-update)
 [![Made for](https://img.shields.io/badge/made%20for-game%20audio-f0a030?style=flat-square)](#what-it-does)
 [![License](https://img.shields.io/badge/license-GPL--3.0--only-555?style=flat-square)](LICENSE)
@@ -35,8 +35,9 @@ rescue, screen and flash). GPL-3.0-only.
   FIRE TEST that plays your sound the way a game fires it.
 - **A Web MIDI companion page** with a full-screen Chaos Pad for your phone, sample import from any audio file, and a
   backup of your session and USER patches.
-- **A bridge to ND-07 // MONOLITH for REAPER** over USB: whole sample banks both ways, the FM-1 as MONOLITH's controller
-  (REMOTE), and the same patch on both sides (PATCH). See the changelog for 1.9.9.10 to 1.9.9.12.
+- **A bridge to [ND-07 // MONOLITH for REAPER](https://richaudio.itch.io/nd-07-monolith)** over USB: whole sample
+  banks both ways, the FM-1 as MONOLITH's controller (REMOTE), and the same patch on both sides (PATCH). See
+  [With MONOLITH for REAPER](#with-monolith-for-reaper).
 
 ## Before you start
 
@@ -64,12 +65,13 @@ rescue, screen and flash). GPL-3.0-only.
 `https://richcer87.github.io/ND07-MONOLITH-FM-1/install.html`
 
 1. Connect the FM-1 over USB and press **Connect FM-1**.
-2. The page already carries **the latest build of `main`**. You can also drop any ND-07 `.fwsc` on it.
+2. The page offers the **stable release** (pick it) and the **latest build of `main`** (newer, less tested). You can
+   also drop any ND-07 `.fwsc` on it, for example one from [Releases](https://github.com/richcer87/ND07-MONOLITH-FM-1/releases).
 3. Press **Install**. It takes about a minute and the FM-1 restarts by itself. If anything is interrupted, reconnect
    and press Install again: it finishes the write that was left half done.
 
-**On Windows, with a double click:** `tools/ND07-Update.cmd` (next to `tools/fm1_install.py`) downloads the latest
-build and installs it; drop a `.fwsc` on it to install that one. It needs Python 3 (it installs `mido` and
+**On Windows, with a double click:** `tools/ND07-Update.cmd` (next to `tools/fm1_install.py`) downloads the stable
+release and installs it; drop a `.fwsc` on it to install that one. It needs Python 3 (it installs `mido` and
 `python-rtmidi` the first time). By hand: `py tools\fm1_install.py nd07.fwsc`.
 
 **Emulator:** [joakimeriksson.github.io/fm1-emu](https://joakimeriksson.github.io/fm1-emu/) opens a `.fwsc` without
@@ -169,6 +171,25 @@ parameters while the CHAOS PAD page is shown (see [Hidden pages](#hidden-pages))
 The page needs **https** or **localhost** (a browser rule for MIDI): to try it locally, run `python3 -m http.server`
 and open `localhost`. Publishing it: [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
 
+## With MONOLITH for REAPER
+
+[ND-07 // MONOLITH](https://richaudio.itch.io/nd-07-monolith) is the same idea as a REAPER workstation: 32 pads,
+a seven-module chain, HAPPY ACCIDENT, UCS naming and export for Wwise and FMOD. The **Full edition** has an
+**FM-1 BRIDGE** panel that talks to this firmware over the same USB cable, so the FM-1 becomes the hands-on half of
+the workstation:
+
+| In MONOLITH's FM-1 BRIDGE | What happens |
+| --- | --- |
+| **Banks, FM-1 → REAPER** | the 8 sample slots of the FM-1 land on 8 of MONOLITH's pads: design on the hardware, finish and export in REAPER |
+| **Banks, REAPER → FM-1** | 8 pads go to the 8 slots: take your REAPER sounds to the FM-1 and play them through the chips and the chain |
+| **REMOTE** | the FM-1 is MONOLITH's controller: C4–C5 (white keys) trigger pads 1–8, F3–B3 pick banks 1–4, K1–K4 move the open module's knobs, SELECT picks the knob set, REC is HAPPY ACCIDENT, PLAY triggers. With **SEL** held every control does its usual FM-1 job. The screen says REMOTE: MONOLITH |
+| **SEND PATCH / GET PATCH** | the same sound on both sides: the pad's dry sample and the knobs both share (envelope, pitch, stretch, filter, grains, the multiband, the transient shaper, output), either way. One UNDO on the FM-1 takes a patch back |
+
+How to use it: connect the FM-1 over USB, open MONOLITH in REAPER and its **FM-1 BRIDGE** panel. Close other
+programs that hold the FM-1's MIDI port (the web page, the installer). REMOTE ends by itself 3 seconds after
+MONOLITH closes or the cable comes out; nothing on the FM-1 changes until you use the bridge. The protocol is open
+(SysEx `F0 7D 4E 37 …`, see the table in [Panel](#panel) and the changelog).
+
 ## Your own factory samples
 
 Put `01_NAME.wav` … `08_NAME.wav` in `samples/` (any rate, mono or stereo, 8/16/24-bit PCM; NAME up to 8 letters),
@@ -206,7 +227,7 @@ stop moving parameters); when shown, they sit on the LFO button as 15 and 16, an
 | [docs/MODULES.md](docs/MODULES.md) | every engine (ENGINE A to D), PRINT, the macros, 02 ASSETS B and C, and what each screen draws |
 | [docs/CHIPS.md](docs/CHIPS.md) | what makes each console chip sound the way it does, what ND-07 does and where the numbers come from |
 | [docs/RECORDING.md](docs/RECORDING.md) | how to record the FM-1 and compare it with the simulator or the real chips |
-| [CHANGELOG.md](CHANGELOG.md) · [docs/HISTORY.md](docs/HISTORY.md) | what changed in each version; before 1.9, the history |
+| [CHANGELOG.md](CHANGELOG.md) · [docs/HISTORY.md](docs/HISTORY.md) | what changed in 1.0, and the development history before it |
 | [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) | building and testing, the code, the chip's rules, CPU and publishing |
 | [docs/dinghy/](docs/dinghy/DINGHY.md) | the Dinghy platform: API, chip rules, SMK-37 and making your own firmware |
 

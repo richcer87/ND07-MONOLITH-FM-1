@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <!-- SPDX-License-Identifier: GPL-3.0-only
      ND-07 // MONOLITH: the install page. Chrome or Edge (Web MIDI with SysEx), the FM-1 on USB.
-     The latest build of main (fw/nd07.fwsc, put there by the release workflow on GitHub Pages) or a .fwsc you choose.
+     The stable release (fw/stable/, the latest GitHub release), the latest build of main (fw/nd07.fwsc), both put there
+     by the release workflow on GitHub Pages, or a .fwsc you choose.
      This file is the source; tools/make_install_page.py writes web/install.html with fm1ota.js and fm1pkg.js inside
      (one file: it works from GitHub Pages and opened from the disk). -->
 <html lang="en">
@@ -31,6 +32,8 @@
   .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
   .card { background: var(--panel); border: 1px solid var(--ln); padding: 12px 14px; margin-top: 10px; }
   .card.sel { border-color: var(--lim); }
+  .card.pick { cursor: pointer; }
+  .card.pick:hover { border-color: var(--pur); }
   .card b { color: var(--txt); }
   .mono { font-family: ui-monospace, Consolas, monospace; font-size: 13px; }
   #drop { border: 1px dashed var(--ln); padding: 14px; text-align: center; color: var(--mut); margin-top: 10px; cursor: pointer; }
@@ -63,9 +66,13 @@
     <div class="n">2</div>
     <div>
       <h2>Choose the firmware</h2>
-      <div class="card" id="latest" hidden>
+      <div class="card pick" id="stable" hidden>
+        <b>Stable release</b> <span class="mono" id="stableInfo"></span>
+        <p>The tested release. Pick this one unless you want to try what is new.</p>
+      </div>
+      <div class="card pick" id="latest" hidden>
         <b>Latest build</b> <span class="mono" id="latestInfo"></span>
-        <p>The build GitHub made from the latest change to <span class="mono">main</span>.</p>
+        <p>The build GitHub made from the latest change to <span class="mono">main</span>: newer, less tested.</p>
       </div>
       <div id="drop">Drag a <span class="mono">.fwsc</span> file here (or click to choose one)</div>
       <input type="file" id="file" accept=".fwsc" hidden>
@@ -128,7 +135,7 @@ async function takePackage(raw, where) {
     pkg = { image, product, where };
     $("pkg").hidden = false; $("pkg").className = "card sel";
     $("pkg").innerHTML = `<b>${where}</b><br><span class="mono">${product} · ${(raw.length / 1024).toFixed(0)} KB · sha256 ${sha.slice(0, 12)}…</span>`;
-    log(`paquete: ${product} (${where}), ${raw.length} bytes, sha256 ${sha}`);
+    log(`package: ${product} (${where}), ${raw.length} bytes, sha256 ${sha}`);
   } catch (e) {
     pkg = null; $("pkg").hidden = false; $("pkg").className = "card";
     $("pkg").innerHTML = `<span class="err">${where}: ${e.message}</span>`;
@@ -136,14 +143,37 @@ async function takePackage(raw, where) {
   ready();
 }
 
-async function loadLatest() {                    // only served from GitHub Pages (the release workflow puts it there)
+async function online(json, fwsc) {               // a package served next to this page, or null
   try {
-    const info = await (await fetch("fw/build.json", { cache: "no-store" })).json();
-    const raw = new Uint8Array(await (await fetch("fw/nd07.fwsc", { cache: "no-store" })).arrayBuffer());
+    const info = await (await fetch(json, { cache: "no-store" })).json();
+    const r = await fetch(fwsc, { cache: "no-store" });
+    if (!r.ok) return null;
+    return { info, raw: new Uint8Array(await r.arrayBuffer()) };
+  } catch (_) { return null; }
+}
+
+function choose(id, item, where) {               // a click on a card: that package
+  for (const c of ["stable", "latest"]) $(c).classList.toggle("sel", c === id);
+  return takePackage(item.raw, where);
+}
+
+async function loadOnline() {                    // only served from GitHub Pages (the release workflow puts them there)
+  const [stable, latest] = await Promise.all([
+    online("fw/stable/release.json", "fw/stable/nd07.fwsc"), online("fw/build.json", "fw/nd07.fwsc")]);
+  if (stable) {
+    const name = `Stable release ${stable.info.tag || ""}`.trim();
+    $("stable").hidden = false;
+    $("stableInfo").textContent = `· ${stable.info.tag || ""} · ${stable.info.date || ""}`;
+    $("stable").onclick = () => choose("stable", stable, name);
+  }
+  if (latest) {
     $("latest").hidden = false;
-    $("latestInfo").textContent = `· ${info.date || ""} · ${String(info.commit || "").slice(0, 7)}`;
-    await takePackage(raw, "Latest build of main");
-  } catch (_) { log("no online build next to this page: choose a .fwsc file"); }
+    $("latestInfo").textContent = `· ${latest.info.date || ""} · ${String(latest.info.commit || "").slice(0, 7)}`;
+    $("latest").onclick = () => choose("latest", latest, "Latest build of main");
+  }
+  if (stable) await choose("stable", stable, `Stable release ${stable.info.tag || ""}`.trim());
+  else if (latest) await choose("latest", latest, "Latest build of main");
+  else log("no online build next to this page: choose a .fwsc file");
 }
 
 $("connect").onclick = async () => {
@@ -163,10 +193,11 @@ $("connect").onclick = async () => {
 };
 
 $("drop").onclick = () => $("file").click();
-$("file").onchange = async () => { const f = $("file").files[0]; if (f) await takePackage(new Uint8Array(await f.arrayBuffer()), f.name); };
+const unpick = () => { for (const c of ["stable", "latest"]) $(c).classList.remove("sel"); };
+$("file").onchange = async () => { const f = $("file").files[0]; if (f) unpick(), await takePackage(new Uint8Array(await f.arrayBuffer()), f.name); };
 for (const ev of ["dragenter", "dragover"]) $("drop").addEventListener(ev, (e) => { e.preventDefault(); $("drop").classList.add("hot"); });
 for (const ev of ["dragleave", "drop"]) $("drop").addEventListener(ev, (e) => { e.preventDefault(); $("drop").classList.remove("hot"); });
-$("drop").addEventListener("drop", async (e) => { const f = e.dataTransfer.files[0]; if (f) await takePackage(new Uint8Array(await f.arrayBuffer()), f.name); });
+$("drop").addEventListener("drop", async (e) => { const f = e.dataTransfer.files[0]; if (f) unpick(), await takePackage(new Uint8Array(await f.arrayBuffer()), f.name); });
 
 const MSG = {
   notfound: "FM-1 not found. Data cable? Another program using its MIDI?",
@@ -214,7 +245,7 @@ $("go").onclick = async () => {
   $("go").disabled = false; $("connect").disabled = false;
 };
 
-loadLatest();
+loadOnline();
 </script>
 </body>
 </html>

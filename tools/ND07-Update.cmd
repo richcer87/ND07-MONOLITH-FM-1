@@ -1,17 +1,18 @@
 @echo off
 rem ND-07 // MONOLITH: install on the FM-1 with a double click (Windows).
-rem   Double click: downloads the latest build of main (GitHub Pages) and installs it.
+rem   Double click: downloads the stable release (GitHub Pages; the latest build of main if there is none) and installs it.
 rem   Drag a .fwsc onto this file: installs that one.
 rem Needs Python 3 (python.org); the first time it installs mido and python-rtmidi. Keep it next to fm1_install.py.
 setlocal
 cd /d "%~dp0"
 title ND-07 // MONOLITH - installer
-set "URL=https://richcer87.github.io/ND07-MONOLITH-FM-1/fw/nd07.fwsc"
+set "URL=https://richcer87.github.io/ND07-MONOLITH-FM-1/fw/stable/nd07.fwsc"
+set "DEV=https://richcer87.github.io/ND07-MONOLITH-FM-1/fw/nd07.fwsc"
 set "PKG=%~1"
 if not "%PKG%"=="" goto have_pkg
-echo Downloading the latest build...
-set "PKG=%TEMP%\nd07-latest.fwsc"
-powershell -NoProfile -Command "try { Invoke-WebRequest -UseBasicParsing '%URL%' -OutFile '%PKG%' } catch { exit 1 }"
+echo Downloading the stable release...
+set "PKG=%TEMP%\nd07-stable.fwsc"
+powershell -NoProfile -Command "try { Invoke-WebRequest -UseBasicParsing '%URL%' -OutFile '%PKG%' } catch { try { Invoke-WebRequest -UseBasicParsing '%DEV%' -OutFile '%PKG%' } catch { exit 1 } }"
 if errorlevel 1 goto no_download
 :have_pkg
 set "PY="
@@ -31,7 +32,7 @@ echo.
 pause
 exit /b
 :no_download
-echo Could not download the latest build (%URL%).
+echo Could not download the firmware (%URL%).
 echo Drag a .fwsc file onto this installer, or use the install.html page.
 pause
 exit /b 1
