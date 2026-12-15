@@ -1,9 +1,13 @@
 {
-  "what": "ND-07 // MONOLITH: a pocket sound-design station for game audio. Seven engines: a synth with 15 waves, 8 sample slots, grains and layers, or a console's sound chip with its own arithmetic (YM2149, YM2612, SPC700, SCSP, DMG, 2A03). 19 game-audio assets and 8 USER patches; a modal resonator, transient shaper, DESTROY, 3-band EQ, resonant filter, OTT, delay + flanger, multiband reverb with SPACE and PRINT through the chip's own DAC. HAPPY ACCIDENT mutations, parameter locks, 16-step UNDO, MORPH, seeded VARIATION, PHYSICS triggers, BATCH and FIRE TEST. A Web MIDI page with a Chaos Pad, sample import and backup, and a USB bridge to ND-07 // MONOLITH for REAPER.",
+  "what": "A pocket sound-design station for game audio. Seven engines: a synth or the sound chips of six consoles (YM2149, YM2612, SPC700, SCSP, DMG, 2A03). 19 pages from source to delivery, HAPPY ACCIDENT, VARIATION, PHYSICS and BATCH. Pairs with ND-07 // MONOLITH for REAPER.",
+  "author": "Ricardo Cervantes",
+  "displayname": "ND-07 // MONOLITH",
   "kinds": [
     "synth"
   ],
-  "sounds": "own: the factory samples are synthesized by tools/gen_samples.py",
+  "sounds": "own",
   "image": "assets/fmhub.png",
-  "editor": "web/index.html"
+  "color": "#BD70FF",
+  "editor": "https://richcer87.github.io/ND07-MONOLITH-FM-1/",
+  "cheat": "https://github.com/richcer87/ND07-MONOLITH-FM-1#before-you-start"
 }
