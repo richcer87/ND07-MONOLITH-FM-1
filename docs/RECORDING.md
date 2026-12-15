@@ -1,6 +1,6 @@
 # Recording the FM-1
 
-> **Since 1.9.9.2 the factory values ship with no effects** (filter, OTT, delay and reverb at 0): CLEAN ALL leaves the
+> **Since 1.9.9.2 the factory values ship with no effects** (filter, 3-BAND SMASH, delay and reverb at 0): CLEAN ALL leaves the
 > sound dry. A reference take recorded with an earlier version does not compare with a new one; record both takes with
 > the same version.
 

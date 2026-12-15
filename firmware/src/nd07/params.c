@@ -55,12 +55,12 @@ static const char *const E_QCRV[] = {"LINEAR", "EXP", "LOG", "S-CURVE"};
 static const char *const E_RFMODE[] = {"BYPASS", "LP", "BP", "HP", "NOTCH"};
 static const char *const E_POLE[] = {"12dB", "24dB"};
 static const char *const E_RFSRC[] = {"ENV FOL", "LFO", "S&H", "AMP ENV"};
-static const char *const E_OSTY[] = {"BYPASS", "OTT", "SMOOTH", "PUNCH", "AGGR"};   /* OTT: Ableton's preset / Xfer; the rest: the ND-07 JSFX curves */
+static const char *const E_OSTY[] = {"BYPASS", "SMASH", "SMOOTH", "PUNCH", "AGGR"};   /* SMASH: deep upward and downward on all three bands; the rest: the ND-07 JSFX curves */
 static const char *const E_OPOS[] = {"PRE FX", "POST FX"};
 static const char *const E_OSOLO[] = {"OFF", "LOW", "MID", "HIGH"};
 static const char *const E_ROUTE[] = {"PARALL.", "FLG>DLY", "DLY>FLG", "IN FDBK"};
 static const char *const E_LSHP[] = {"SINE", "TRI", "SAW UP", "SAW DN", "SQUARE", "S&H", "DRIFT", "HIT RND", "AMP ENV"};
-static const char *const E_THEME[] = {"01 TEST", "02 PROD", "00PROTO", "MONO OG", "EVA-01"};
+static const char *const E_THEME[] = {"01 TEST", "02 PROD", "00PROTO", "MONO OG", "07 ACID"};
 static const char *const E_ZMAT[] = {"METAL", "GLASS", "WOOD", "STRING", "BELL", "DRUM", "TUBE"};
 static const char *const E_XSHP[] = {"SOFT", "HARD", "FOLD", "RECTIFY"};
 static const char *const E_BMODE[] = {"RANDOM", "A>B", "A>B+RND"};
@@ -325,7 +325,7 @@ static uint8_t NSUB[NPAGE];                     /* how many of A B C D a page ha
 static uint32_t nsub(uint32_t m);
 static uint32_t rsub(void);
 static const char *const PAGE_NAME[NPAGE] = {"ENGINE", "ASSETS", "OSC & SAMPLE", "GRAIN ENGINE", "SAMPLE LAB", "ENVELOPES",
-                                             "RESONATOR", "DESTROY", "3-BAND EQ", "RES MOD FILTER", "OTT MULTIBAND",
+                                             "RESONATOR", "DESTROY", "3-BAND EQ", "RES MOD FILTER", "3-BAND SMASH",
                                              "DELAY + FLANGER", "MULTIBAND REVERB", "LFO 1 + 2", "RTPC", "CHAOS PAD + KEYS",
                                              "VARIATION + MORPH", "PHYSICS TRIGGER", "BATCH + FIRE TEST"};
 #define NGRP 8

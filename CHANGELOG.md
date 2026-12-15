@@ -1,5 +1,14 @@
 # ND-07 // MONOLITH · FM-1 · Changelog
 
+## 1.0.1: names of its own
+
+- **11 3-BAND SMASH:** the multiband compressor's new name (it was OTT MULTIBAND); its STYLE with deep upward and
+  downward on all three bands is now **SMASH**. The page, its screen, its knobs and its sound are the same.
+- **Theme 07 ACID:** the purple-and-lime theme's new name (it was EVA-01). Same colours and fonts.
+- ND-07 uses no product names of other companies for its own modules or themes. The consoles' names stay where they
+  say which sound chip an engine follows.
+- Sessions, USER patches and backups load as they are (they keep numbers, not names). Sound unchanged, byte for byte.
+
 ## 1.0: first public release
 
 The first public release, out together with [ND-07 // MONOLITH 1.0 for REAPER](https://richaudio.itch.io/nd-07-monolith).
