@@ -182,9 +182,10 @@ static uint32_t lfo_block(uint32_t n)           /* every 64 samples: MORPH, VARY
     if (P[P_SECRET] && (rt_on || P[P_QINT])) rtpc_block(t8); else tm_rtpc = 0;
     space_block(t8, n);
     for (i = 0; i < NP; i++) {
-        int32_t sv = S8[i], nv;
-        nv = CONT[i] ? sv + ((t8[i] - sv + (t8[i] > sv ? 3 : 0)) >> 2) : t8[i];   /* ~6 ms glide */
-        if (nv != sv) { S8[i] = nv; chg |= 1u << PMOD[i]; }
+        int32_t sv = S8[i], t = t8[i], nv;
+        if (t == sv) continue;                  /* (there already: most of them, most of the time; E[] is up to date) */
+        nv = CONT[i] ? sv + ((t - sv + (t > sv ? 3 : 0)) >> 2) : t;   /* ~6 ms glide (a step of at least 1) */
+        S8[i] = nv; chg |= 1u << PMOD[i];
         E[i] = (int16_t)((nv + 128) >> 8);
     }
     return chg;

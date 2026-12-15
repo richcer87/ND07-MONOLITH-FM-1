@@ -67,15 +67,26 @@ jobs:
           path: build/nd07*.fwsc
           if-no-files-found: error
 
-      - name: The install page and this build (GitHub Pages; main only)
+      - name: The install page, this build and the stable release (GitHub Pages; main only)
         if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           python3 tools/make_install_page.py --check
           mkdir -p _site/fw
           cp -r web/. _site/
           cp build/nd07.fwsc _site/fw/nd07.fwsc
           printf '{"commit":"%s","date":"%s","product":"FM-1_47070"}\n' "$GITHUB_SHA" "$(date -u +%Y-%m-%d\ %H:%M)" > _site/fw/build.json
-          ls -l _site _site/fw
+          # the stable channel: the FM-1 package of the latest GitHub release (none yet: the page offers the latest build)
+          TAG=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName -q .tagName 2>/dev/null || true)
+          if [ -n "$TAG" ]; then
+            mkdir -p _site/fw/stable /tmp/rel
+            gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern "nd07-${TAG#v}.fwsc" --dir /tmp/rel
+            cp "/tmp/rel/nd07-${TAG#v}.fwsc" _site/fw/stable/nd07.fwsc
+            gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json tagName,publishedAt \
+              -q '{tag: .tagName, date: (.publishedAt[0:10])}' > _site/fw/stable/release.json
+          fi
+          ls -lR _site/fw
 
       - uses: actions/upload-pages-artifact@v3
         if: github.ref == 'refs/heads/main'

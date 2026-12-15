@@ -249,7 +249,7 @@ async function load(file) {
   }
   if (mu.length < 512) { mu = null; return say("Too short (minimum ~23 ms).", "bad"); }
   drawWave(); $("play").disabled = false; $("send").disabled = !out;
-  say(`${file.name}: ${(mu.length / 22050).toFixed(2)} s a 22.05 kHz${cut ? ` (trimmed to ${(maxLen / 22050).toFixed(2)} s, what fits in a slot)` : ""}`);
+  say(`${file.name}: ${(mu.length / 22050).toFixed(2)} s at 22.05 kHz${cut ? ` (trimmed to ${(maxLen / 22050).toFixed(2)} s, what fits in a slot)` : ""}`);
 }
 function drawWave() {
   const c = $("wave"), g = c.getContext("2d"), w = c.width, h = c.height;
@@ -311,7 +311,7 @@ $("dl").onclick = async () => {
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
     mu = new Uint8Array(n); for (let i = 0; i < n; i++) mu[i] = ulaw(pcm[i]);   // (on the screen; LISTEN plays it)
     drawWave(); $("play").disabled = false;
-    say(`Descargado: ${a.download} (${(n / 22050).toFixed(2)} s).`, "ok");
+    say(`Downloaded: ${a.download} (${(n / 22050).toFixed(2)} s).`, "ok");
   } catch (e) { say(e.message, "bad"); }
   $("dl").disabled = !out;
 };
@@ -343,7 +343,7 @@ $("bk-out").onclick = async () => {
     }
     const t = new Date(), st = `${t.getFullYear()}${String(t.getMonth() + 1).padStart(2, "0")}${String(t.getDate()).padStart(2, "0")}_${String(t.getHours()).padStart(2, "0")}${String(t.getMinutes()).padStart(2, "0")}`;
     const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([JSON.stringify(f, null, 1)], { type: "application/json" })); a.download = `ND07_respaldo_${st}.nd07`;
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(f, null, 1)], { type: "application/json" })); a.download = `ND07_backup_${st}.nd07`;
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
     say(`Backup saved: ${a.download} (the session and ${f.user.filter(Boolean).length} USER slots).`, "ok");
   } catch (e) { say(e.message, "bad"); }

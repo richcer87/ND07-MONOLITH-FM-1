@@ -169,7 +169,7 @@ static int key_waits(uint32_t k)                /* wait (up to ~12 ms) for this 
  * REMOTE 1 (again at least every 3 s) turns the FM-1 into MONOLITH's controller: the keys go out as notes (channel 1)
  * and do not play here; K1..K4 as CC 20..23, SELECT as CC 25 (relative: 64 + steps); REC as CC 24 and PLAY as CC 26
  * (127). REMOTE 0, or 3 s without REMOTE 1, gives everything back. */
-/* The backup (the page's RESPALDO): item 0..7 a USER save, 8 the session as it is now. PGET item off (3 x 7 bit)
+/* The backup (the page's BACKUP): item 0..7 a USER save, 8 the session as it is now. PGET item off (3 x 7 bit)
  * answers a = the record's length and 128 of its bytes from off, packed (off 0 takes it: from the flash, or the session
  * packed now); an empty USER: status 2. PPUT item len (3 x 7 bit), PDATA (packed, as DATA), PEND: checked (a USER: its
  * size and mark; the session: its size and version, as session_load knows them) and written; the session is loaded. */
