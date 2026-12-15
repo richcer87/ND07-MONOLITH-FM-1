@@ -118,6 +118,7 @@ one click from the browser, checks the package, and lets you go back to the offi
 though: it only lists firmware tested on a real FM-1, reads the repository once a night, and offers the latest *release*
 (the ones created by `git tag vX.Y && git push --tags`, with build attestation). Submission starts at
 `https://thefirmwarehub.com/submit/`; before that, check "Is my identity free?" for `FM-1_4707N`. `fmhub.json` already
-has the listing.
+has the listing, and `assets/fmhub.png` is its picture (the SPC700 screen, 240 × 240, from the host simulator).
+ND-07 is tested on the new-chip FM-1 only: declare it as **new** on the Hub until someone tries it on an old-chip unit.
 
 The package identity is `FM-1_4707N` (4707 = N D 0 7; `FM-1_950` already belongs to CS-1).
