@@ -118,7 +118,7 @@ one click from the browser, checks the package, and lets you go back to the offi
 though: it only lists firmware tested on a real FM-1, reads the repository once a night, and offers the latest *release*
 (the ones created by `git tag vX.Y && git push --tags`, with build attestation). Submission starts at
 `https://thefirmwarehub.com/submit/`; before that, check "Is my identity free?" for `FM-1_4707N`. `fmhub.json` already
-has the listing, and `assets/fmhub.png` is its picture (the SPC700 screen, 240 × 240, from the host simulator).
+has the listing, and `assets/fmhub.png` is its picture (a 512 × 512 title card with the OTT screen from the host simulator).
 Both flash chips are accepted (Puya P25Q80 `0x856014` and UC25HQ80 `0xB36014`, `firmware/hal/fm1_flash_map.h`), as the Hub asks. Its rules for `fmhub.json`: `what` up to 300 characters of plain text, `sounds` set (`own`: the factory samples are synthesized by `tools/gen_samples.py`), and after a first submission the `verify` code from the Hub's mail.
 
 The package identity is `FM-1_4707N` (4707 = N D 0 7; `FM-1_950` already belongs to CS-1).
