@@ -1,0 +1,53 @@
+name: Something is wrong
+description: A sound, a screen or a control that doesn't do what it should.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time. The more exact the steps, the faster it gets fixed.
+        Your version is on the start screen when the FM-1 powers on (for example 1.0.1).
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      placeholder: "1.0.1"
+    validations:
+      required: true
+  - type: dropdown
+    id: device
+    attributes:
+      label: Device
+      options:
+        - M-VAVE FM-1
+        - SMK-37 (a SMK-37 build)
+        - The emulator (fm1-emu)
+    validations:
+      required: true
+  - type: input
+    id: where
+    attributes:
+      label: Page and engine
+      placeholder: "11 3-BAND SMASH, engine 2A03"
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps
+      description: From power-on or from CLEAN ALL, what you pressed and turned.
+      placeholder: |
+        1. CLEAN ALL (SEL + OCT− twice)
+        2. 01 ENGINE: K1 to YM2612
+        3. Play C4 and hold it
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what you expected
+    validations:
+      required: true
+  - type: textarea
+    id: media
+    attributes:
+      label: Recording or photo (optional)
+      description: A short WAV (zipped) or a photo of the screen helps a lot. Drag it here.

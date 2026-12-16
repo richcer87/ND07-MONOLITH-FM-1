@@ -107,6 +107,10 @@ attestation, and publishes them on GitHub Releases. The next build of `main` (a 
 the newest release's FM-1 package on the site as `fw/stable/nd07.fwsc` with `fw/stable/release.json`: the installer
 page offers it first, and `tools/ND07-Update.cmd` downloads it. The latest build of `main` stays at `fw/nd07.fwsc` for
 testing. Public numbers start at 1.0 (internally 2.0, after the 1.9.9.x development builds).
+Each release's notes end with the same two links, so people who like it can say so and people who hit a problem know
+where to go: *Bugs and ideas: [Issues](https://github.com/richcer87/ND07-MONOLITH-FM-1/issues/new/choose) · If ND-07 is
+useful to you, rate it on the [FM-1 Firmware Hub](https://thefirmwarehub.com/firmware/nd07monolith/).* The quick start
+card (`assets/quickstart.png`) uses screens from the host simulator; when a page it shows changes, shoot them again.
 
 The installer page uses the SLOOP update protocol (`web/fm1ota.js`, `web/fm1pkg.js`, Leo Kuroshita, GPL-3.0), bundled
 into a single file (`python3 tools/make_install_page.py` generates it from `web/install.src.html`), so it also works

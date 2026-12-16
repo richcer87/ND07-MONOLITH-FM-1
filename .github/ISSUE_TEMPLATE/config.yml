@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Quick start
+    url: https://github.com/richcer87/ND07-MONOLITH-FM-1/blob/main/docs/QUICKSTART.md
+    about: Getting around the FM-1 and three recipes, five minutes.
+  - name: Back to the official firmware
+    url: https://thefirmwarehub.com
+    about: Hold OCT− while powering on (USB rescue) and install the official firmware from the FM-1 Firmware Hub.
