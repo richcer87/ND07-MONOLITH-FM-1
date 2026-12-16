@@ -11,6 +11,9 @@ whooshes, creatures, retro chip sounds. You build a sound, mutate it, vary it, a
 
 <p align="center"><img src="assets/screens.png" alt="ND-07 screens: the six console sound chips, 3-BAND SMASH and the reverb" width="100%"></p>
 
+**New here?** The [quick start](docs/QUICKSTART.md) gets you from a fresh install to a laser, a NES coin and twelve
+game-ready variations in five minutes; there is a [one-page card](assets/quickstart.png) to keep next to the FM-1.
+
 It is the hardware sibling of the ND-07 // MONOLITH workstation for REAPER, written in integer C for the FM-1's JieLi
 AC79 chip (no FPU), and built on [Dinghy](https://github.com/zvenson/dinghy) by zvenson (USB, MIDI, updates, USB
 rescue, screen and flash). GPL-3.0-only.
@@ -139,7 +142,7 @@ second jobs; releasing does nothing.
 | **SAVE** | save the session (with A and B, and the recorded sample); on **02 ASSETS C**, save the patch to the chosen USER | clear all locks |
 | **OCT− / OCT+** | octave | **RESET** / **RANDOMIZE** the page's module (on ASSETS: a random asset). **OCT−** again within 1 s: **CLEAN ALL**, every parameter of every page to its factory value, locked or not; the sample slot, theme, locks and A / B stay, and an **UNDO** brings it all back |
 | Keys **F3..G5** | play (hold = sustained note, monophonic, last note wins, legato glide) | |
-| **SEL (tap)** | the page's action: **01** A: load and play the asset, B and C: a random chip sound · **02** REC ARM / STOP · **03** NEW SFX: a new sound of the PRESET on the engine · **05** apply the tool · **13** C: play a pass-by · **15** A: new seed, B: store A, then B · **16** play the pattern · **17** BATCH (A, C) or FIRE TEST (B) / stop · **02 ASSETS C**: load the chosen USER · the rest: randomize the module (locks respected) | |
+| **SEL (tap)** | the page's action: **02 ASSETS** A: load and play the asset, B: NEW SFX (a new sound of the PRESET on the engine), C: load the chosen USER · **03** REC ARM / STOP · **05** apply the tool · **13** C: play a pass-by · **15** A: new seed, B: store A, then B · **16** play the pattern · **17** BATCH (A, C) or FIRE TEST (B) / stop · the rest: randomize the module (locks respected) | |
 
 **FACTORY RESET:** power on the FM-1 with **SEL** pressed (or press it within the first 3 s) and hold it for 2 s: the
 screen says HOLD SEL: FACTORY RESET, then FACTORY RESET. Everything as freshly installed: every parameter at its
@@ -224,12 +227,19 @@ stop moving parameters); when shown, they sit on the LFO button as 15 and 16, an
 
 | Document | What's in it |
 | --- | --- |
+| [docs/QUICKSTART.md](docs/QUICKSTART.md) | getting around and three recipes, the fastest way in ([printable card](assets/quickstart.png)) |
 | [docs/MODULES.md](docs/MODULES.md) | every engine (ENGINE A to D), PRINT, the macros, 02 ASSETS B and C, and what each screen draws |
 | [docs/CHIPS.md](docs/CHIPS.md) | what makes each console chip sound the way it does, what ND-07 does and where the numbers come from |
 | [docs/RECORDING.md](docs/RECORDING.md) | how to record the FM-1 and compare it with the simulator or the real chips |
 | [CHANGELOG.md](CHANGELOG.md) · [docs/HISTORY.md](docs/HISTORY.md) | what changed in 1.0, and the development history before it |
 | [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) | building and testing, the code, the chip's rules, CPU and publishing |
 | [docs/dinghy/](docs/dinghy/DINGHY.md) | the Dinghy platform: API, chip rules, SMK-37 and making your own firmware |
+
+## Feedback
+
+Found a bug, or missing something for your sound design? [Open an issue](https://github.com/richcer87/ND07-MONOLITH-FM-1/issues/new/choose):
+there is a short form for each. If ND-07 is useful to you, a rating on the
+[FM-1 Firmware Hub](https://thefirmwarehub.com/firmware/nd07monolith/) helps other sound designers find it.
 
 ## Credits
 
